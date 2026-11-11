@@ -16,16 +16,30 @@ void update_cursor(int offset) {
     outb(0x3D5, (unsigned char)((position >> 8) & 0xFF));
 }
 
+void scroll_screen() {
+    unsigned short* video_memory = (unsigned short*) 0xB8000;
+    for(int i = 0; i < 24 * 80; ++i) {
+        video_memory[i] = video_memory[i + 80];
+    }
+    for(int i = 24 * 80; i < 25*80; ++i) {
+        video_memory[i] = (0x0F << 8) | ' ';
+    }
+    cursor_offset = 24 * 80;
+}
 
 void putchar(const char symbol) {
     if(symbol == '\n') {
         cursor_offset = (cursor_offset / 80 + 1) * 80;
         return;
+    } else {
+            char* video_memory = (char*) 0xB8000;
+            video_memory[cursor_offset*2] = symbol;
+            video_memory[cursor_offset*2+1] = 0x0F;
+            cursor_offset++;
     }
-    char* video_memory = (char*) 0xB8000;
-    video_memory[cursor_offset*2] = symbol;
-    video_memory[cursor_offset*2+1] = 0x0F;
-    cursor_offset++;
+    if(cursor_offset >= 2000) {
+        scroll_screen();
+    }
     update_cursor(cursor_offset);
 }
 
