@@ -2,16 +2,18 @@
 [org 0x7C00]
 
 start:
-    mov     [boot_drive],   dl  ; save original dl
     xor     ax,     ax          ; Clear RAX
+    mov     ds,     ax
+    mov     [boot_drive],   dl  ; save original dl
+
     xor     dx,     dx          ; Clear RCX
     xor     cx,     cx          ; Clear RCX
 
     mov     es,     ax          ; Clear Extra
     mov     bx,     0x1000      ; Add a offset
-
+    
     mov     ah,     0x02        ; Change mod to read sectors
-    mov     al,     0x01        ; Numbers of sectors
+    mov     al,     0x02        ; Numbers of sectors
     mov     ch,     0x00        ;
     mov     cl,     0x02        ; Sector number
     mov     dh,     0x00        ; Head number
@@ -46,7 +48,11 @@ init_pm:
     mov     ss,     ax
 
     mov     esp,    0x90000
-    jmp     0x1000
+
+
+    mov     eax,    0x1000
+    jmp     eax
+    
 
 disk_error:
     mov     edx, 0xB8000

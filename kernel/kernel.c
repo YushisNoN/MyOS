@@ -1,17 +1,32 @@
 #include <stdarg.h>
 
+int cursor_offset = 0;
+
+void putchar(const char symbol) {
+    if(symbol == '\n') {
+        cursor_offset = (cursor_offset / 80 + 1) * 80;
+        return;
+    }
+    char* video_memory = (char*) 0xB8000;
+    video_memory[cursor_offset*2] = symbol;
+    video_memory[cursor_offset*2+1] = 0x0F;
+    cursor_offset++;
+}
+
+void print_int(int num) {
+    if(num == 0) {
+        return;
+    }
+    print_int(num / 10);
+    putchar('0' + (num % 10));
+}
+
 void video_print(const char* message) {
     char* video_memory = (char*) 0xB8000;
     int i = 0;
     while(message[i] != '\0') {
-        video_memory[i*2] = message[i];
-        video_memory[i*2+1] = 0x0F;
-        i++;
+        putchar(message[i++]);
     }
-}
-
-void putchar(const char symbol, int* pos) {
-    
 }
 
 void kprintf(char* format, ...) {
@@ -23,15 +38,30 @@ void kprintf(char* format, ...) {
             format++;
             if(*format == 'd') {
                 int num = va_arg(ap, int);
+                if(num == 0) {
+                    putchar('0');
+                } else if(num < 0) {
+                    putchar('-');
+                    print_int(num*(-1));
+                } else {
+                    print_int(num);
+                } 
             }
-        } else {
-            video_print(format);
+        }
+        else {
+            putchar(*format);
         }
         format++;
     }
+    va_end(ap);
 }
 
 void kernel_main() {
+    
+    kprintf("Hello from kernel!\n");
+    kprintf("Simple math test: %d + %d = %d\n", 5, 10, 15);
+    kprintf("Simple %d test\n", 0);
+    kprintf("Simple negative: %d test\n", -1245);
 
     while(1) {
         __asm__("hlt");
