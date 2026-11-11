@@ -3,7 +3,7 @@
 
 start:
     xor     ax,     ax          ; Clear RAX
-    mov     ds,     ax
+    mov     ds,     ax          
     mov     [boot_drive],   dl  ; save original dl
 
     xor     dx,     dx          ; Clear RCX
