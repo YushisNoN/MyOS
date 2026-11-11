@@ -1,9 +1,8 @@
-OUTPUT_FORMAT("binary")
 ENTRY(_start)
 SECTIONS
 {
     /* Ядро располагается по этому адрессу */
-    . = 0x1000
+    . = 0x1000;
 
     .text : {
         *(.text._start)

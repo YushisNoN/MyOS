@@ -14,4 +14,3 @@ _kernel_start:
 
 hang:
     jmp     hang
-
