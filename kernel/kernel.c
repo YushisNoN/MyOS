@@ -2,6 +2,21 @@
 
 int cursor_offset = 0;
 
+static inline void outb(unsigned short port, unsigned char val) {
+    __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port));
+}
+
+void update_cursor(int offset) {
+    int position = offset;
+
+    outb(0x3D4, 0x0F);
+    outb(0x3D5, (unsigned char)(position & 0xFF));
+
+    outb(0x3D4, 0x0E);
+    outb(0x3D5, (unsigned char)((position >> 8) & 0xFF));
+}
+
+
 void putchar(const char symbol) {
     if(symbol == '\n') {
         cursor_offset = (cursor_offset / 80 + 1) * 80;
@@ -11,6 +26,7 @@ void putchar(const char symbol) {
     video_memory[cursor_offset*2] = symbol;
     video_memory[cursor_offset*2+1] = 0x0F;
     cursor_offset++;
+    update_cursor(cursor_offset);
 }
 
 void print_int(int num) {
