@@ -107,7 +107,8 @@ void clear_screen(void)
 {
 	unsigned int i = 0;
 	while (i < 2000) {
-		video_memory[i++] = ' ';
-		video_memory[i++] = 0x07;
+        video_memory[i++] = (0x07 << 8) | ' ';
 	}
+    cursor_offset = 0;
+    update_cursor(cursor_offset);
 }
