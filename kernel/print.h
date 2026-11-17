@@ -8,3 +8,4 @@ void print_int(int num);
 void video_print(const char* message);
 void kprintf(char* format, ...);
 void clear_screen(void);
+void enable_cursor(unsigned char cursor_start, unsigned char cursor_end);

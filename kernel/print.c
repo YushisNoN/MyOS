@@ -1,5 +1,6 @@
 #include "print.h"
 #include "main.h"
+#include "keyboard.h"
 #include <stdarg.h>
 
 static inline void outb(unsigned short port, unsigned char val) {
@@ -14,6 +15,14 @@ void update_cursor(int offset) {
 
     outb(0x3D4, 0x0E);
     outb(0x3D5, (unsigned char)((position >> 8) & 0xFF));
+}
+
+void enable_cursor(unsigned char cursor_start, unsigned char cursor_end) {
+    outb(0x3D4, 0x0A);
+    outb(0x3D5, (read_port(0x3D5) & 0xC0) | cursor_start);
+
+    outb(0x3D4, 0x0B);
+    outb(0x3D5, (read_port(0x3D5) & 0xE0) | cursor_end);
 }
 
 void scroll_screen(void) {
