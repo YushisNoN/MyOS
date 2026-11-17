@@ -1,7 +1,8 @@
 #include "print.h"
-#include "main.h"
 #include "keyboard.h"
 #include <stdarg.h>
+
+int prompt_limit = 0;
 
 static inline void outb(unsigned short port, unsigned char val) {
     __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port));
@@ -16,6 +17,9 @@ void update_cursor(int offset) {
     outb(0x3D4, 0x0E);
     outb(0x3D5, (unsigned char)((position >> 8) & 0xFF));
 }
+
+
+
 
 void enable_cursor(unsigned char cursor_start, unsigned char cursor_end) {
     outb(0x3D4, 0x0A);
@@ -39,15 +43,20 @@ void scroll_screen(void) {
 void putchar(const char symbol) {
     if(symbol == '\n') {
         cursor_offset = (cursor_offset / 80 + 1) * 80;
-        return;
-    } else {
-            char* video_memory = (char*) 0xB8000;
-            video_memory[cursor_offset*2] = symbol;
-            video_memory[cursor_offset*2+1] = 0x0F;
-            cursor_offset++;
+    }
+    else if(symbol == '\b') {
+        if(cursor_offset > prompt_limit) {
+            cursor_offset--;
+            video_memory[cursor_offset] = (0x0F << 8) | ' ';
+        }
+    } 
+    else {
+        video_memory[cursor_offset] = (0x0F << 8) | symbol;
+        cursor_offset++;
     }
     if(cursor_offset >= 2000) {
         scroll_screen();
+        if(prompt_limit >= 80) prompt_limit -= 80;
     }
     update_cursor(cursor_offset);
 }

@@ -25,10 +25,12 @@ idt.o: kernel/idt.c
 print.o: kernel/print.c
 	$(CC) $(CFLAGS) kernel/print.c -o print.o
 
+shell.o: kernel/shell.c
+	$(CC) $(CFLAGS) kernel/shell.c -o shell.o
 
 
-kernel.bin: stub.o idt_asm.o kernel.o idt.o print.o linker.ld
-	$(LD) $(LDFLAGS) -o kernel.bin stub.o idt_asm.o kernel.o idt.o print.o
+kernel.bin: stub.o idt_asm.o kernel.o idt.o print.o shell.o linker.ld
+	$(LD) $(LDFLAGS) -o kernel.bin stub.o idt_asm.o kernel.o idt.o print.o shell.o
 
 disk.img: boot.bin kernel.bin
 	dd if=/dev/zero of=disk.img bs=512 count=5

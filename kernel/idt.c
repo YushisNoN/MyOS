@@ -2,6 +2,7 @@
 #include "keyboard.h"
 #include "print.h"
 #include "main.h"
+#include "shell.h"
 
 
 struct IDT_ENTRY {
@@ -91,13 +92,11 @@ void idt_init(void) {
 
 void kb_init(void) {
     unsigned char mask = read_port(0x21);
-    mask &= ~(1 << 1);
-    write_port(0x21, mask); // Master каскад на IRQ2
-    write_port(0xA1, 0x02); // Slave ID
-
+    mask &= ~(1 << 1); 
+    mask &= ~(1 << 2); 
+    write_port(0x21, mask); 
 }
 
-// Глобальный флаг для отслеживания расширенных скан-кодов
 static int extended_code = 0;
 
 void keyboard_handler_main(void) {
@@ -140,10 +139,26 @@ void keyboard_handler_main(void) {
         else {
             char ascii = keyboard_map[scancode];
             if (ascii != 0) {
-                putchar(ascii);
+                if(ascii == '\n') {
+                    putchar('\n');
+                    cmd_buffer[cmd_index] = '\0';
+                    execute_command(cmd_buffer);
+                    print_prompt();
+                }
+                else if(ascii == '\b') {
+                    if(cmd_index > 0) {
+                        cmd_index--;
+                        putchar('\b');
+                    }
+                }
+                else {
+                    if(cmd_index < CMD_BUFFER_SIZE - 1) {
+                        cmd_buffer[cmd_index++] = ascii;
+                        putchar(ascii);
+                    }
+                }
             }
         }
     }
-
     write_port(0x20, 0x20);
 }
