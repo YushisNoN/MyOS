@@ -53,7 +53,47 @@ unsigned char keyboard_map[128]     =
      0,	/* All other keys are undefined */
 };
 
+unsigned char shift_keyboard_map[128] = {
+    0,  27, '!', '@', '#', '$', '%', '^', '&', '*', /* 9 */
+   '(', ')', '_', '+', '\b',    /* Backspace */
+   '\t',            /* Tab */
+   'Q', 'W', 'E', 'R',  /* 19 */
+   'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n',    /* Enter key */
+    0,          /* 29   - Control */
+   'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':',    /* 39 */
+   '\"', '~',   0,      /* Left shift */
+   '|', 'Z', 'X', 'C', 'V', 'B', 'N',          /* 49 */
+   'M', '<', '>', '?',   0,             /* Right shift */
+   '*',
+    0,  /* Alt */
+   ' ', /* Space bar */
+    0,  /* Caps lock */
+    0,  /* F1 ... */
+    0,   0,   0,   0,   0,   0,   0,   0,
+    0,  /* F10 */
+    0,  /* Num lock */
+    0,  /* Scroll Lock */
+    0,  /* Home */
+    0,  /* Up */
+    0,  /* Page Up */
+   '_',
+    0,  /* Left */
+    0,
+    0,  /* Right */
+   '+',
+    0,  /* End */
+    0,  /* Down */
+    0,  /* Page Down */
+    0,  /* Insert */
+    0,  /* Delete */
+    0,   0,   0,
+    0,  /* F11 */
+    0,  /* F12 */
+    0,
+};
+
 struct IDT_ENTRY IDT[IDT_SIZE];
+
 
 void idt_init(void) {
 
@@ -98,6 +138,7 @@ void kb_init(void) {
 }
 
 static int extended_code = 0;
+static int shift_pressed = 0;
 
 void keyboard_handler_main(void) {
     unsigned char status;
@@ -107,6 +148,20 @@ void keyboard_handler_main(void) {
     
     if (status & 0x01) {
         scancode = read_port(KEYBOARD_DATA_PORT);
+
+        // Shift button pressed
+        if(scancode == 0x2A || scancode == 0x36) {
+            shift_pressed = 1;
+            write_port(0x20, 0x20);
+            return;
+        }
+
+        // Shift button release
+        if (scancode == 0xAA || scancode == 0xB6) {
+            shift_pressed = 0;
+            write_port(0x20, 0x20);
+            return;
+        }
 
         if (scancode == 0xE0) {
             extended_code = 1;
@@ -137,7 +192,7 @@ void keyboard_handler_main(void) {
             extended_code = 0;
         } 
         else {
-            char ascii = keyboard_map[scancode];
+            char ascii = shift_pressed ? shift_keyboard_map[scancode]  : keyboard_map[scancode];
             if (ascii != 0) {
                 if(ascii == '\n') {
                     putchar('\n');

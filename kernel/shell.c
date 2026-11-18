@@ -13,7 +13,7 @@ int kstrcmp(const char* s1, const char* s2) {
 }
 
 void print_prompt(void) {
-    kprintf("User: ");
+    kprintf("> ");
     prompt_limit = cursor_offset;
     cmd_index = 0;
 
