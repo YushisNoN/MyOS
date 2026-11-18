@@ -178,8 +178,34 @@ void keyboard_handler_main(void) {
         if (extended_code) {
             switch (scancode) {
                 case 0x48: // Стрелка вверх
+                    if(history_nav_offset < history_total) {
+                        history_nav_offset++;
+                        int target_index = (history_write_idx - history_nav_offset + CMD_HISTORY_SIZE) % CMD_HISTORY_SIZE;
+                        clear_line();
+                        cp_history_buffer(target_index);
+
+                        cmd_index = kstrlen(cmd_buffer);
+                        for(int i = 0; i < cmd_index; ++i) {
+                            putchar(cmd_buffer[i]);
+                        }
+                    }
                     break;
                 case 0x50: // Стрелка вниз
+                    if(history_nav_offset > 0) {
+                        history_nav_offset--;
+                        clear_line();
+                        if(history_nav_offset == 0) {
+                            cmd_index = 0;
+                            cmd_buffer[0] = '\0';
+                        } else {
+                            int target_index = (history_write_idx - history_nav_offset + CMD_HISTORY_SIZE) % CMD_HISTORY_SIZE;
+                            cp_history_buffer(target_index);
+                            cmd_index = kstrlen(cmd_buffer);
+                            for (int i = 0; i < cmd_index; i++) {
+                                putchar(cmd_buffer[i]);
+                            }
+                        }  
+                    }
                     break;
                 case 0x4B: // Стрелка влево
                     if (cursor_offset > 0) cursor_offset--;
@@ -198,6 +224,7 @@ void keyboard_handler_main(void) {
                     putchar('\n');
                     cmd_buffer[cmd_index] = '\0';
                     execute_command(cmd_buffer);
+                    save_history();
                     print_prompt();
                 }
                 else if(ascii == '\b') {
