@@ -22,8 +22,11 @@ void kernel_main() {
     idt_init();
     kb_init();
     heap_init();
-    heap_test();
 
+
+    heap_test();
+    test_heap_coalescing();
+    test_partial_coalescing();
     
     print_prompt();
 

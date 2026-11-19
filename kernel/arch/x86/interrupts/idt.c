@@ -243,3 +243,11 @@ void keyboard_handler_main(void) {
     }
     write_port(0x20, 0x20);
 }
+
+void idt_set_entry(unsigned char num, unsigned long base, unsigned short sel, unsigned char flags) {
+    IDT[num].offset_lowerbits  = base & 0xFFFF;
+    IDT[num].section_selector  = sel;
+    IDT[num].zero              = 0;
+    IDT[num].type_attr         = flags;
+    IDT[num].offset_higherbits = (base & 0xFFFF0000) >> 16;
+}

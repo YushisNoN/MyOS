@@ -79,3 +79,104 @@ void heap_test(void) {
     kprintf("Passed: %d\n", tests_passed);
     kprintf("Failed: %d\n", tests_failed);
 }
+
+static void test_heap_coalescing(void) {
+    kprintf("\n========== COALESCING TESTS ==========\n");
+
+    void* a = kmalloc(128);
+    void* b = kmalloc(128);
+    void* c = kmalloc(128);
+
+    tests_passed = 0;
+    tests_failed = 0;
+
+    test_result("Allocate A, B, C",
+        a != NULL && b != NULL && c != NULL);
+
+    if (a == NULL || b == NULL || c == NULL) {
+        return;
+    }
+
+    // Сценарий 1: освобождение A, C, B
+    kfree(a);
+    kfree(c);
+    kfree(b);
+
+    void* merged1 = kmalloc(300);
+
+    test_result("Coalescing A + B + C", merged1 != NULL);
+
+    if (merged1 != NULL) {
+        kfree(merged1);
+    }
+
+    // Сценарий 2: обратный порядок
+    a = kmalloc(128);
+    b = kmalloc(128);
+    c = kmalloc(128);
+
+    test_result("Allocate A, B, C again",
+        a != NULL && b != NULL && c != NULL);
+
+    if (a == NULL || b == NULL || c == NULL) {
+        return;
+    }
+
+    kfree(c);
+    kfree(b);
+    kfree(a);
+
+    void* merged2 = kmalloc(300);
+
+    test_result("Coalescing C + B + A", merged2 != NULL);
+
+    if (merged2 != NULL) {
+        kfree(merged2);
+    }
+    
+    kprintf("\n========== RESULTS ==========\n");
+    kprintf("Passed: %d\n", tests_passed);
+    kprintf("Failed: %d\n", tests_failed);
+}
+
+static void test_partial_coalescing(void) {
+    kprintf("\n========== PARTIAL COALESCING ==========\n");
+
+    void* a = kmalloc(128);
+    void* b = kmalloc(128);
+    void* c = kmalloc(128);
+
+    tests_passed = 0;
+    tests_failed = 0;
+
+    test_result("Allocate A, B, C",
+        a != NULL && b != NULL && c != NULL);
+
+    if (a == NULL || b == NULL || c == NULL) {
+        return;
+    }
+
+    kfree(a);
+    kfree(b);
+
+    // A и B должны объединиться, C остаётся занят.
+    void* merged = kmalloc(240);
+
+    test_result("A + B merged", merged != NULL);
+
+    // C должен оставаться доступным и не повреждённым.
+    unsigned char* c_ptr = (unsigned char*)c;
+    c_ptr[0] = 0xAB;
+
+    test_result("C remains valid", c_ptr[0] == 0xAB);
+
+    if (merged != NULL) {
+        kfree(merged);
+    }
+
+    kfree(c);
+
+    kprintf("\n========== RESULTS ==========\n");
+    kprintf("Passed: %d\n", tests_passed);
+    kprintf("Failed: %d\n", tests_failed);
+}

@@ -28,26 +28,30 @@ BOOT_SRC = bootloader/bootloader.asm
 
 ASM_SRC = \
     bootloader/stub.asm \
-    kernel/arch/x86/interrupts/idt.asm
+    kernel/arch/x86/interrupts/idt.asm \
+    kernel/arch/x86/timer/irq0_stub.asm
 
 C_SRC = \
     kernel/core/kernel.c \
     kernel/arch/x86/interrupts/idt.c \
     kernel/lib/print.c \
     kernel/shell/shell.c \
-    kernel/arch/x86/memory/heap/heap.c 
+    kernel/arch/x86/memory/heap/heap.c \
+    kernel/arch/x86/timer/pit.c
     
 
 ASM_OBJ = \
     $(BUILD_DIR)/bootloader/stub.o \
-    $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o
+    $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o \
+    $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/idt.o \
     $(BUILD_DIR)/kernel/lib/print.o \
     $(BUILD_DIR)/kernel/shell/shell.o \
-    $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o
+    $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o \
+    $(BUILD_DIR)/kernel/arch/x86/timer/pit.o 
 
 DEPFILES = $(C_OBJ:.o=.d)
 
@@ -72,6 +76,10 @@ $(BUILD_DIR)/bootloader/stub.o: bootloader/stub.asm
 	$(ASM) -f elf32 $< -o $@
 
 $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o: kernel/arch/x86/interrupts/idt.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+$(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o: kernel/arch/x86/timer/irq0_stub.asm
 	mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
 
