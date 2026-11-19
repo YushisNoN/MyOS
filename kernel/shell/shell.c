@@ -1,7 +1,8 @@
 #include "shell.h"
 #include "print.h"
 #include "pit.h"
-
+#include "../../tests/heap_test.c"
+#include "../../tests/pmm_test.c"
 char cmd_buffer[CMD_BUFFER_SIZE];
 int cmd_index = 0;
 
@@ -61,6 +62,34 @@ void execute_command(char* cmd) {
         kprintf("MyOS 32-bit x86 custom kernel for OS cource at ITMO\n");
     } else if(kstrcmp(cmd, "uptime") == 0) {
         cmd_uptime();
+    } else if(kstrcmp(cmd, "heap_test1") == 0) {
+        heap_test();
+    }
+    else if(kstrcmp(cmd, "heap_test2") == 0) {
+        test_heap_coalescing();
+    }
+    else if(kstrcmp(cmd, "heap_test3") == 0) {
+        heap_test();
+    } 
+    else if(kstrcmp(cmd, "heap_test4") == 0) {
+        test_partial_coalescing();
+    }
+    else if(kstrcmp(cmd, "pmm_test1") == 0) {
+        test_pmm_allocation();
+    } else if(kstrcmp(cmd, "pmm_test2") == 0) {
+        test_multiple_allocations();
+    }
+    else if(kstrcmp(cmd, "pmm_test3") == 0) {
+        test_memory_access();
+    }
+    else if(kstrcmp(cmd, "pmm_test4") == 0) {
+        test_page_reuse();
+    }
+    else if(kstrcmp(cmd, "pmm_test5") == 0) {
+        test_invalid_free();
+    }
+    else if(kstrcmp(cmd, "pmm_test6") == 0) {
+        test_repeated_allocations();
     }
     else {
         kprintf("Unknown command: ");

@@ -7,6 +7,7 @@
 #include "pmm.h"
 #include "heap.h"
 
+
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
 extern unsigned char _kernel_end[];
@@ -35,7 +36,7 @@ void kernel_main(struct boot_info* info) {
     pit_init(100);
     kb_init();
     heap_init();
-
+    
     print_prompt();
 
     while(1) {
