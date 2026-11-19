@@ -1,5 +1,7 @@
 #pragma once
+
 #ifndef KERNEL_CS
+#endif
 
 #define PIT_BASE_FREQ   1193182U
 #define PIT_CHANNEL0    0x40
@@ -11,7 +13,5 @@
 void pit_init(unsigned int frequency);
 unsigned int pit_get_ticks(void);
 void pit_sleep_ms(unsigned int ms);
+unsigned int get_freq();
 
-
-
-#endif

@@ -57,3 +57,7 @@ void pit_sleep_ms(unsigned int ms) {
         __asm__ volatile ("hlt");
     }
 }
+
+unsigned int get_freq() {
+    return timer_freq;
+}

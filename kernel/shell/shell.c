@@ -1,5 +1,6 @@
 #include "shell.h"
-#include "../../include/kernel/print.h"
+#include "print.h"
+#include "pit.h"
 
 char cmd_buffer[CMD_BUFFER_SIZE];
 int cmd_index = 0;
@@ -35,6 +36,17 @@ void print_prompt(void) {
     update_cursor(cursor_offset);
 }
 
+void cmd_uptime(void) {
+    unsigned int freq = get_freq();
+    unsigned int ticks = pit_get_ticks();
+    if(freq == 0) {
+        kprintf("PIT is not initialized\n");
+        return;
+    }
+    kprintf("System Uptime: %d sec, %d mil\n", ticks / freq, (ticks % freq) * 1000 / freq);
+}
+
+
 void execute_command(char* cmd) {
     if (kstrcmp(cmd, "") == 0) {
     } 
@@ -47,7 +59,9 @@ void execute_command(char* cmd) {
     } 
     else if (kstrcmp(cmd, "about") == 0) {
         kprintf("MyOS 32-bit x86 custom kernel for OS cource at ITMO\n");
-    } 
+    } else if(kstrcmp(cmd, "uptime") == 0) {
+        cmd_uptime();
+    }
     else {
         kprintf("Unknown command: ");
         kprintf(cmd); 

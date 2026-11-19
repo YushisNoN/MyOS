@@ -2,6 +2,7 @@
 #include "idt.h"
 #include "print.h"
 #include "shell.h"
+#include "pit.h"
 #include "../../tests/heap_test.c"
 
 int cursor_offset = 0;
@@ -20,6 +21,7 @@ void kernel_main() {
     kprintf("\n");
 
     idt_init();
+    pit_init(100);
     kb_init();
     heap_init();
 
