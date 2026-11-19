@@ -40,7 +40,7 @@ C_SRC = \
     kernel/shell/shell.c \
     kernel/arch/x86/memory/heap/heap.c \
     kernel/arch/x86/timer/pit.c \
-    kernel/arch/x86/memory/pmm/memory_map.c
+    kernel/arch/x86/memory/pmm/pmm.c
     
 
 ASM_OBJ = \
@@ -55,7 +55,7 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/shell/shell.o \
     $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o \
     $(BUILD_DIR)/kernel/arch/x86/timer/pit.o \
-    $(BUILD_DIR)/kernel/arch/x86/memory/pmm/memory_map.o
+    $(BUILD_DIR)/kernel/arch/x86/memory/pmm/pmm.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 

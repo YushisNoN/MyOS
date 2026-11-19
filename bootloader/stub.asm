@@ -15,6 +15,12 @@ _start:
     mov     esi,        eax
     mov     edx,        ebx
 
+    mov byte [0xB8000], 'A'
+    mov byte [0xB8001], 0x0F
+
+    mov byte [0xB8002], 'B'
+    mov byte [0xB8003], 0x0F
+
     ; Clear BSS
     mov     edi,        __bss_start
     mov     ecx,        __bss_end
@@ -26,8 +32,8 @@ _start:
     mov     dword [boot_info],      esi
     mov     dword [boot_info + 4],  edx
 
-    mov byte [0xB8002], 'S'
-    mov byte [0xB8003], 0x0F
+    mov byte [0xB8004], 'C'
+    mov byte [0xB8005], 0x0F
 
     ; Call kernel_main( &boot_info )
     sub     esp,        12
