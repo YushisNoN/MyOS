@@ -89,10 +89,19 @@ void kprintf(char* format, ...) {
                     putchar('0');
                 } else if(num < 0) {
                     putchar('-');
-                    print_int(num*(-1));
+                    print_int(num * (-1));
                 } else {
                     print_int(num);
-                } 
+                }  
+            } else if(*format == 's') {
+                char* str = va_arg(ap, char*);
+                while(*str) {
+                    putchar(*str);
+                    str++;
+                }
+            } else if(*format == 'c') {
+                char c = (char)va_arg(ap, int);
+                putchar(c);
             }
         }
         else {
