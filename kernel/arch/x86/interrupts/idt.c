@@ -12,7 +12,7 @@ struct IDT_ENTRY {
     unsigned short int offset_higherbits;
 };
 
-unsigned char keyboard_map[128]     =
+unsigned char keyboard_map[128] =
 {
     0,  27, '1', '2', '3', '4', '5', '6', '7', '8',	/* 9 */
    '9', '0', '-', '=', '\b',	/* Backspace */

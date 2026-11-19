@@ -1,44 +1,97 @@
+
 [BITS 16]
 [org 0x7C00]
 
 start:
-    xor     ax,     ax          ; Clear RAX
-    mov     ds,     ax          
-    mov     [boot_drive],   dl  ; save original dl
-
-    xor     dx,     dx          ; Clear RCX
-    xor     cx,     cx          ; Clear RCX
-
-    mov     es,     ax          ; Clear Extra
-    mov     bx,     0x1000      ; Add a offset
-    
-    mov     ah,     0x02        ; Change mod to read sectors
-    mov     al,     0x12        ; Numbers of sectors
-    mov     ch,     0x00        ;
-    mov     cl,     0x02        ; Sector number
-    mov     dh,     0x00        ; Head number
-    mov     dl,     [boot_drive]
-
-    int     0x13                ; Interrupt to work with disk
-
-    ; If something do wrong 
-    jc      disk_error
-
-    ; Clear Interrupt Flag 
     cli
 
-    ; Selecto our GDT
+    xor     ax,     ax
+    mov     ds,     ax
+    mov     es,     ax
+    mov     ss,     ax
+    mov     sp,     0x7000
+
+    mov     [boot_drive],   dl
+
+    cld
+
+    ; Collect BIOS E820 memory map
+    xor     ebx,    ebx
+    mov     bp,     0x5100
+    mov     word    [memory_map_count],     0
+
+memory_get_loop:
+    ; Check map buffer capacity (32 entries)
+
+    cmp     word [memory_map_count],    32
+    jae     memory_error
+
+    mov     eax,    0xE820
+    mov     di,     0x5000
+    mov     ecx,    24
+    mov     dword [es:di + 20],     1
+    mov     edx,    0x534D4150
+
+    sti
+    int     0x15
+
+    jc      memory_error
+
+    cmp     eax,    0x534D4150
+    jne     memory_error
+
+    cmp     ecx,    20
+    jb      memory_error
+
+    cmp     ecx,    24
+    ja      memory_error
+
+    ; Copy normalized 24-byte entry
+    mov     si,     0x5000
+    mov     di,     bp
+    mov     cx,     24
+    rep     movsb
+
+    add     bp,     24
+    inc     word [memory_map_count]
+
+    ; EBX = 0 means enumeration complete
+    test    ebx,    ebx
+    jnz     memory_get_loop
+
+    cli
+
+    ; Load kernel from disk
+    xor     ax,     ax
+    mov     ds,     ax
+    mov     es,     ax
+
+    mov     bx,     0x1000
+
+    mov     ah,     0x02
+    mov     al,     0x12
+    mov     ch,     0x00
+    mov     cl,     0x02
+    mov     dh,     0x00
+    mov     dl,     [boot_drive]
+
+    int     0x13
+    jc      disk_error
+
+    cli
+
+    ; Enter protected mode
     lgdt    [gdt_descriptor]
 
-    ;
     mov     eax,    cr0
-    or      eax,     1
+    or      eax,    1
     mov     cr0,    eax
 
-    ; If all its okey just load kernel
     jmp     CODE_SEG:init_pm
 
+
 [BITS 32]
+
 init_pm:
     mov     ax,     DATA_SEG
     mov     ds,     ax
@@ -49,16 +102,35 @@ init_pm:
 
     mov     esp,    0x90000
 
+    ; Pass E820 information to kernel:
+    ; EAX = map address
+    ; EBX = number of entries
 
-    mov     eax,    0x1000
-    jmp     eax
-    
+    mov     eax,    0x5100
+    movzx   ebx,    word [0x7C00 + memory_map_count - $$]
+
+    jmp     0x1000
+
+
+[BITS 16]
 
 disk_error:
-    mov     edx, 0xB8000
-    mov     byte [edx],   'E'
-    mov     byte [edx+1], 0x0F
+    mov     ax,     0xB800
+    mov     es,     ax
+    mov     byte [es:0], 'D'
+    mov     byte [es:1], 0x0F
     jmp     $
+
+memory_error:
+    cli
+    mov     ax,     0xB800
+    mov     es,     ax
+    mov     byte [es:0], 'M'
+    mov     byte [es:1], 0x0F
+    mov     byte [es:2], 'E'
+    mov     byte [es:3], 0x0F
+    jmp     $
+
 
 gdt:
     gdt_start:
@@ -66,31 +138,34 @@ gdt:
 
     gdt_code:
         dw  0xFFFF
-        dw  0x0
-        db  0x0
+        dw  0x0000
+        db  0x00
         db  10011010b
         db  11001111b
-        db  0x0
+        db  0x00
 
     gdt_data:
         dw  0xFFFF
-        dw  0x0
-        db  0x0
+        dw  0x0000
+        db  0x00
         db  10010010b
         db  11001111b
-        db  0x0
-    
+        db  0x00
+
     gdt_end:
 
     gdt_descriptor:
         dw  gdt_end - gdt_start - 1
         dd  gdt_start
 
-CODE_SEG    equ     gdt_code - gdt_start
-DATA_SEG    equ     gdt_data - gdt_start
+CODE_SEG equ gdt_code - gdt_start
+DATA_SEG equ gdt_data - gdt_start
 
 boot_drive:
-    db      0
+    db  0
 
-times   510-($-$$) db 0
+memory_map_count:
+    dw  0
+
+times 510-($-$$) db 0
 dw 0xAA55

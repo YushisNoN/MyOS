@@ -51,7 +51,7 @@ void execute_command(char* cmd) {
     if (kstrcmp(cmd, "") == 0) {
     } 
     else if (kstrcmp(cmd, "help") == 0) {
-        kprintf("Available commands: help, clear, about\n");
+        kprintf("Available commands: help, clear, about, uptime\n");
     } 
     else if (kstrcmp(cmd, "clear") == 0) {
         clear_screen();

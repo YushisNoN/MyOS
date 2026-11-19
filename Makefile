@@ -16,6 +16,8 @@ CFLAGS = -m32 \
          -Iinclude \
          -Iinclude/lib \
          -Iinclude/kernel \
+         -Iinclude/kernel/utils \
+         -Iinclude/kernel/boot \
          -Ikernel \
          -MMD -MP \
          -c
@@ -37,7 +39,8 @@ C_SRC = \
     kernel/lib/print.c \
     kernel/shell/shell.c \
     kernel/arch/x86/memory/heap/heap.c \
-    kernel/arch/x86/timer/pit.c
+    kernel/arch/x86/timer/pit.c \
+    kernel/arch/x86/memory/pmm/memory_map.c
     
 
 ASM_OBJ = \
@@ -51,7 +54,8 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/lib/print.o \
     $(BUILD_DIR)/kernel/shell/shell.o \
     $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o \
-    $(BUILD_DIR)/kernel/arch/x86/timer/pit.o 
+    $(BUILD_DIR)/kernel/arch/x86/timer/pit.o \
+    $(BUILD_DIR)/kernel/arch/x86/memory/pmm/memory_map.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 

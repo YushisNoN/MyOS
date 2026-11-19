@@ -19,8 +19,6 @@ void update_cursor(int offset) {
 }
 
 
-
-
 void enable_cursor(unsigned char cursor_start, unsigned char cursor_end) {
     outb(0x3D4, 0x0A);
     outb(0x3D5, (read_port(0x3D5) & 0xC0) | cursor_start);
