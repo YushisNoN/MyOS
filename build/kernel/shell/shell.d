@@ -1,4 +1,4 @@
-build/kernel/shell/shell.o: kernel/shell/shell.c kernel/shell/shell.h \
+build/kernel/shell/shell.o: kernel/shell/shell.c include/kernel/shell.h \
  kernel/shell/../../include/kernel/print.h
-kernel/shell/shell.h:
+include/kernel/shell.h:
 kernel/shell/../../include/kernel/print.h:

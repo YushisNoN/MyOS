@@ -1,6 +1,6 @@
 #include "heap.h"
 #include <stddef.h>
-#include "../../../../lib/limits.h"
+#include "limits.h"
 
 extern unsigned char _kernel_end[];
 

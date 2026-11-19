@@ -1,7 +1,8 @@
 #include <stdarg.h>
-#include "../arch/x86/interrupts/idt.h"
-#include "../../include/kernel/print.h"
-#include "../shell/shell.h"
+#include "idt.h"
+#include "print.h"
+#include "shell.h"
+#include "../../tests/heap_test.c"
 
 int cursor_offset = 0;
 unsigned short* video_memory = (unsigned short*) 0xB8000;
@@ -20,7 +21,10 @@ void kernel_main() {
 
     idt_init();
     kb_init();
+    heap_init();
+    heap_test();
 
+    
     print_prompt();
 
     while(1) {

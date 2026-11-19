@@ -14,6 +14,8 @@ CFLAGS = -m32 \
          -nostdlib \
          -Wall -Wextra \
          -Iinclude \
+         -Iinclude/lib \
+         -Iinclude/kernel \
          -Ikernel \
          -MMD -MP \
          -c
@@ -32,7 +34,9 @@ C_SRC = \
     kernel/core/kernel.c \
     kernel/arch/x86/interrupts/idt.c \
     kernel/lib/print.c \
-    kernel/shell/shell.c
+    kernel/shell/shell.c \
+    kernel/arch/x86/memory/heap/heap.c 
+    
 
 ASM_OBJ = \
     $(BUILD_DIR)/bootloader/stub.o \
@@ -42,7 +46,8 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/idt.o \
     $(BUILD_DIR)/kernel/lib/print.o \
-    $(BUILD_DIR)/kernel/shell/shell.o
+    $(BUILD_DIR)/kernel/shell/shell.o \
+    $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 
