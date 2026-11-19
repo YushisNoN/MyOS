@@ -1,5 +1,5 @@
 #include "shell.h"
-#include "print.h"
+#include "../../include/kernel/print.h"
 
 char cmd_buffer[CMD_BUFFER_SIZE];
 int cmd_index = 0;

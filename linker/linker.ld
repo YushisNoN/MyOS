@@ -3,6 +3,7 @@ SECTIONS
 {
     /* Ядро располагается по этому адрессу */
     . = 0x1000;
+    
 
     .text : {
         *(.text._start)
@@ -23,4 +24,7 @@ SECTIONS
         *(COMMON)
         __bss_end = .;
     }
+
+    . = ALIGN(4096);
+    _kernel_end = .;
 }

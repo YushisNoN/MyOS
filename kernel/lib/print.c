@@ -1,5 +1,5 @@
-#include "print.h"
-#include "keyboard.h"
+#include "../../include/kernel/print.h"
+#include "../drivers/keyboard/keyboard.h"
 #include <stdarg.h>
 
 int prompt_limit = 0;

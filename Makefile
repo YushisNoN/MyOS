@@ -1,44 +1,102 @@
+
 CC = gcc
 LD = ld
 ASM = nasm
+QEMU = qemu-system-i386
 
-CFLAGS = -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-builtin -nostdlib -c
-LDFLAGS = -m elf_i386 -T linker.ld --oformat binary
+BUILD_DIR = build
 
-all: disk.img
+CFLAGS = -m32 \
+         -ffreestanding \
+         -fno-pie \
+         -fno-stack-protector \
+         -fno-builtin \
+         -nostdlib \
+         -Wall -Wextra \
+         -Iinclude \
+         -Ikernel \
+         -MMD -MP \
+         -c
 
-boot.bin: bootloader/bootloader.asm
-	$(ASM) -f bin bootloader/bootloader.asm -o boot.bin
+LDFLAGS = -m elf_i386 \
+          -T linker/linker.ld \
+          --oformat binary
 
-stub.o: stub.asm
-	$(ASM) -f elf32 stub.asm -o stub.o
+BOOT_SRC = bootloader/bootloader.asm
 
-idt_asm.o: kernel/idt.asm
-	$(ASM) -f elf32 kernel/idt.asm -o idt_asm.o
+ASM_SRC = \
+    bootloader/stub.asm \
+    kernel/arch/x86/interrupts/idt.asm
 
-kernel.o: kernel/kernel.c
-	$(CC) $(CFLAGS) kernel/kernel.c -o kernel.o
+C_SRC = \
+    kernel/core/kernel.c \
+    kernel/arch/x86/interrupts/idt.c \
+    kernel/lib/print.c \
+    kernel/shell/shell.c
 
-idt.o: kernel/idt.c
-	$(CC) $(CFLAGS) kernel/idt.c -o idt.o
+ASM_OBJ = \
+    $(BUILD_DIR)/bootloader/stub.o \
+    $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o
 
-print.o: kernel/print.c
-	$(CC) $(CFLAGS) kernel/print.c -o print.o
+C_OBJ = \
+    $(BUILD_DIR)/kernel/core/kernel.o \
+    $(BUILD_DIR)/kernel/arch/x86/interrupts/idt.o \
+    $(BUILD_DIR)/kernel/lib/print.o \
+    $(BUILD_DIR)/kernel/shell/shell.o
 
-shell.o: kernel/shell.c
-	$(CC) $(CFLAGS) kernel/shell.c -o shell.o
+DEPFILES = $(C_OBJ:.o=.d)
 
+BOOT_BIN = $(BUILD_DIR)/boot.bin
+KERNEL_BIN = $(BUILD_DIR)/kernel.bin
+DISK_IMG = $(BUILD_DIR)/disk.img
 
-kernel.bin: stub.o idt_asm.o kernel.o idt.o print.o shell.o linker.ld
-	$(LD) $(LDFLAGS) -o kernel.bin stub.o idt_asm.o kernel.o idt.o print.o shell.o
+.PHONY: all run clean
 
-disk.img: boot.bin kernel.bin
-	dd if=/dev/zero of=disk.img bs=512 count=5
-	dd if=boot.bin of=disk.img bs=512 count=1 conv=notrunc
-	dd if=kernel.bin of=disk.img bs=512 seek=1 conv=notrunc
+all: $(DISK_IMG)
 
-run: disk.img
-	qemu-system-i386 -drive format=raw,file=disk.img
+# Bootloader
+
+$(BOOT_BIN): $(BOOT_SRC)
+	mkdir -p $(@D)
+	$(ASM) -f bin $< -o $@
+
+# Assembly
+
+$(BUILD_DIR)/bootloader/stub.o: bootloader/stub.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+$(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o: kernel/arch/x86/interrupts/idt.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+# C source files
+
+$(BUILD_DIR)/kernel/%.o: kernel/%.c
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) $< -o $@
+
+# Kernel
+
+$(KERNEL_BIN): $(ASM_OBJ) $(C_OBJ) linker/linker.ld
+	mkdir -p $(@D)
+	$(LD) $(LDFLAGS) -o $@ $(ASM_OBJ) $(C_OBJ)
+
+# Disk image
+
+$(DISK_IMG): $(BOOT_BIN) $(KERNEL_BIN)
+	dd if=/dev/zero of=$@ bs=512 count=5
+	dd if=$(BOOT_BIN) of=$@ bs=512 count=1 conv=notrunc
+	dd if=$(KERNEL_BIN) of=$@ bs=512 seek=1 conv=notrunc
+
+# Run
+
+run: $(DISK_IMG)
+	$(QEMU) -drive format=raw,file=$(DISK_IMG)
+
+# Clean
 
 clean:
-	rm -f *.o *.bin disk.img
+	rm -rf $(BUILD_DIR)
+
+-include $(DEPFILES)

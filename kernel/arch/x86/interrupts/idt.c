@@ -1,8 +1,7 @@
 #include "idt.h"
-#include "keyboard.h"
-#include "print.h"
-#include "main.h"
-#include "shell.h"
+#include "../../../drivers/keyboard/keyboard.h"
+#include "../../../../include/kernel/print.h"
+#include "../../../shell/shell.h"
 
 
 struct IDT_ENTRY {

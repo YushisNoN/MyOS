@@ -1,7 +1,7 @@
 #include <stdarg.h>
-#include "idt.h"
-#include "print.h"
-#include "shell.h"
+#include "../arch/x86/interrupts/idt.h"
+#include "../../include/kernel/print.h"
+#include "../shell/shell.h"
 
 int cursor_offset = 0;
 unsigned short* video_memory = (unsigned short*) 0xB8000;
