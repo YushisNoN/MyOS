@@ -127,6 +127,7 @@ void idt_init(void) {
     idt_ptr[0] = (sizeof (struct IDT_ENTRY) * IDT_SIZE) + ((idt_address & 0xFFFF) << 16); 
     idt_ptr[1] = idt_address >> 16;
     load_idt(idt_ptr);
+    kprintf("IDT init\n");
 }
 
 void kb_init(void) {
@@ -134,6 +135,7 @@ void kb_init(void) {
     mask &= ~(1 << 1); 
     mask &= ~(1 << 2); 
     write_port(0x21, mask); 
+    kprintf("Keyboard init\n");
 }
 
 static int extended_code = 0;

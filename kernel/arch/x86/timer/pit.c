@@ -1,5 +1,6 @@
 #include "pit.h"
 #include "idt.h"
+#include "print.h"
 #include "../../../drivers/keyboard/keyboard.h"
 
 extern void irq0_stub(void);
@@ -36,6 +37,7 @@ void pit_init(unsigned int frequency) {
     unsigned char mask = read_port(0x21);
     mask &= ~(1 << 0);
     write_port(0x21, mask);
+    kprintf("PIT init\n");
 }
 
 unsigned int pit_get_ticks(void) {

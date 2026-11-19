@@ -1,6 +1,7 @@
 #include "heap.h"
 #include <stddef.h>
 #include "limits.h"
+#include "print.h"
 
 extern unsigned char _kernel_end[];
 
@@ -41,6 +42,7 @@ void heap_init() {
 
     heap_start = start;
     heap_end = start + pool_size;
+    kprintf("Heap init\n");
 } 
 
 static struct block_header* find_free_block(size_t size) {

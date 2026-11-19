@@ -143,11 +143,11 @@ static unsigned long long get_max_physical_address(struct boot_info* info) {
             max_address = end;
         }
 
-        kprintf("E820 %d:\n", i);
-        kprintf("Base low: %d\n", (unsigned int)entry->base);
-        kprintf("Length low: %d\n", (unsigned int)entry->length);
-        kprintf("Type: %d\n", entry->type);
-        kprintf("Attributes: %d\n", entry->attributes);
+        // kprintf("E820 %d:\n", i);
+        // kprintf("Base low: %d\n", (unsigned int)entry->base);
+        // kprintf("Length low: %d\n", (unsigned int)entry->length);
+        // kprintf("Type: %d\n", entry->type);
+        // kprintf("Attributes: %d\n", entry->attributes);
         entry++;
     }
 
@@ -157,17 +157,17 @@ static unsigned long long get_max_physical_address(struct boot_info* info) {
 int pmm_init(struct boot_info* info) {
 
     kprintf("PMM: start\n");
-    kprintf("PMM: map address = %d\n", info->memory_map_address);
-    kprintf("PMM: map count = %d\n", info->memory_map_count);
-    kprintf("sizeof e820 = %d\n", sizeof(struct e820_entry));
-    kprintf("sizeof boot_info = %d\n", sizeof(struct boot_info));
+    // kprintf("PMM: map address = %d\n", info->memory_map_address);
+    // kprintf("PMM: map count = %d\n", info->memory_map_count);
+    // kprintf("sizeof e820 = %d\n", sizeof(struct e820_entry));
+    // kprintf("sizeof boot_info = %d\n", sizeof(struct boot_info));
 
-    kprintf("info address = %d\n", (unsigned int)info);
-    kprintf("count address = %d\n", (unsigned int)&info->memory_map_count);
+    // kprintf("info address = %d\n", (unsigned int)info);
+    // kprintf("count address = %d\n", (unsigned int)&info->memory_map_count);
 
     volatile uint32_t* raw = (volatile uint32_t*)0x5000;
     unsigned long long max_address = get_max_physical_address(info);
-    kprintf("PMM: max address low = %d\n", (unsigned int)max_address);
+    // kprintf("PMM: max address low = %d\n", (unsigned int)max_address);
 
     if(max_address == 0) {
         kprintf("PMM: invalid max address\n");
@@ -179,11 +179,11 @@ int pmm_init(struct boot_info* info) {
 
     page_count = (unsigned int)(max_address / PAGE_SIZE);
     bitmap_size = (page_count + 7) / 8;
-    kprintf("PMM: page count = %d\n", page_count);
-    kprintf("PMM: bitmap size = %d\n", bitmap_size);
+    // kprintf("PMM: page count = %d\n", page_count);
+    // kprintf("PMM: bitmap size = %d\n", bitmap_size);
 
     bitmap_address = find_bitmap_region(info, bitmap_size);
-    kprintf("PMM: bitmap address = %d\n", bitmap_address);
+    // kprintf("PMM: bitmap address = %d\n", bitmap_address);
 
     if(bitmap_address == 0) {
         kprintf("PMM: bitmap region not found\n");
