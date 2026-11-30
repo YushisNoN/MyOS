@@ -86,3 +86,20 @@ int paging_unmap_page(unsigned int virtual_address) {
     return 0;
 }
 
+unsigned int paging_get_physical_address(unsigned int virtual_address) {
+
+    unsigned int pde = (virtual_address >> 22) & 0x3FF;
+    unsigned int pte = (virtual_address >> 12) & 0x3FF;
+
+    unsigned int* table = paging_get_page_table(pde, 0);
+    if(!table) {
+        return 0xFFFFFFFF;
+    }
+    unsigned int entry = table[pte];
+    if (!(entry & PAGE_PRESENT))
+    {
+        return 0xFFFFFFFF;
+    }
+    unsigned int physical_address = (entry & 0xFFFFF000) | (virtual_address & 0xFFF);
+    return physical_address;
+}

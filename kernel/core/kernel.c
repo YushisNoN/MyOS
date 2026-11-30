@@ -33,43 +33,67 @@ void kernel_main(struct boot_info* info) {
     kprintf("PMM initialized!\n");
     paging_init();
 
-    unsigned int test_page = pmm_alloc_page();
+    unsigned int test_virtual = 0xD0000000;
 
-    if (!test_page) {
-        kprintf("[PAGING TEST] PMM allocation failed\n");
+    if (paging_get_physical_address(test_virtual) != 0xFFFFFFFF)
+    {
+        kprintf("[PAGING TEST] Virtual address already mapped!\n");
     }
-    else {
-        unsigned int test_virtual = 0xD0000000;
+    else
+    {
+        unsigned int test_page = pmm_alloc_page();
 
-        int result = paging_map_page(
-            test_virtual,
-            test_page,
-            PAGE_WRITABLE
-        );
-
-        if (result != 0) {
-            kprintf("[PAGING TEST] Mapping failed\n");
+        if (!test_page)
+        {
+            kprintf("[PAGING TEST] PMM allocation FAILED\n");
         }
-        else {
-            volatile unsigned int* ptr =
-                (volatile unsigned int*)test_virtual;
-
-            *ptr = 0x12345678;
-
-            if (*ptr == 0x12345678) {
-                kprintf("[PAGING TEST] Mapping OK\n");
+        else
+        {
+            // 1. Отображаем физическую страницу
+            if (paging_map_page(test_virtual, test_page, PAGE_WRITABLE) != 0)
+            {
+                kprintf("[PAGING TEST] MAP FAILED\n");
+                pmm_free_page(test_page);
             }
-            else {
-                kprintf("[PAGING TEST] Read/write failed\n");
-            }
-            if (paging_unmap_page(test_virtual) == 0)
-                kprintf("[PAGING TEST] Unmap OK\n");
             else
-                kprintf("[PAGING TEST] Unmap FAILED\n");
+            {
+                kprintf("[PAGING TEST] MAP OK\n");
+
+                // 2. Проверяем запись и чтение
+                volatile unsigned int* ptr =
+                    (volatile unsigned int*)test_virtual;
+
+                *ptr = 0x12345678;
+
+                if (*ptr == 0x12345678)
+                    kprintf("[PAGING TEST] READ/WRITE OK\n");
+                else
+                    kprintf("[PAGING TEST] READ/WRITE FAILED\n");
+
+                // 3. Проверяем получение физического адреса
+                unsigned int physical =
+                    paging_get_physical_address(test_virtual);
+
+                if (physical == test_page)
+                    kprintf("[PAGING TEST] GET PHYSICAL OK\n");
+                else
+                    kprintf("[PAGING TEST] GET PHYSICAL FAILED\n");
+
+                // 4. Удаляем отображение
+                if (paging_unmap_page(test_virtual) == 0)
+                {
+                    kprintf("[PAGING TEST] UNMAP OK\n");
+
+                    // Физическую страницу теперь можно освободить
+                    pmm_free_page(test_page);
+                }
+                else
+                {
+                    kprintf("[PAGING TEST] UNMAP FAILED\n");
+                }
+            }
         }
     }
-
-
     idt_init();
     pit_init(100);
     kb_init();
