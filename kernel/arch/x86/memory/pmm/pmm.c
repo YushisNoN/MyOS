@@ -10,6 +10,7 @@
 static unsigned char* bitmap = 0;
 static unsigned char* allocation_bitmap = 0;
 
+
 static unsigned int page_count = 0;
 static unsigned int bitmap_size = 0;
 static unsigned int bitmap_address = 0;
@@ -23,6 +24,8 @@ extern unsigned char _kernel_end[];
 static unsigned int first_allocatable_page = 0;
 static unsigned int bitmap_first_page = 0;
 static unsigned int bitmap_last_page = 0;
+
+static unsigned int free_page_count = 0;
 
 static unsigned long long align_up_page(unsigned long long value) {
     return (value + PAGE_SIZE - 1) &
@@ -329,6 +332,12 @@ int pmm_init(struct boot_info* info) {
     bitmap_first_page = bitmap_address / PAGE_SIZE;
     bitmap_last_page =(unsigned int)(align_up_page((unsigned long long)bitmap_address + total_bitmap_size) / PAGE_SIZE);
     next_free_page = first_allocatable_page;
+
+    for (unsigned int i = first_allocatable_page; i < page_count; i++) {
+        if (get_page_state(i) == BITMAP_FREE) {
+            free_page_count++;
+        }
+    }
     kprintf("PMM: initialized\n");
 
     return 1;
@@ -349,8 +358,7 @@ static unsigned int find_free_page(unsigned int start,
 
 unsigned int pmm_alloc_page(void) {
 
-    unsigned int page =
-        find_free_page(next_free_page, page_count);
+    unsigned int page = find_free_page(next_free_page, page_count);
 
     if (page == 0) {
         page = find_free_page(first_allocatable_page, next_free_page);
@@ -370,6 +378,7 @@ unsigned int pmm_alloc_page(void) {
         next_free_page = first_allocatable_page;
     }
 
+    free_page_count--; 
     return page * PAGE_SIZE;
 }
 
@@ -404,14 +413,16 @@ void pmm_free_page(unsigned int address) {
     if (page < next_free_page) {
         next_free_page = page;
     }
+    free_page_count++;
 }
 
 unsigned int pmm_get_free_page_count(void) {
-    unsigned int free_pages = 0;
-    for(unsigned int i = first_allocatable_page; i < page_count; ++i) {
-        if(get_page_state(i) == BITMAP_FREE) {
-            free_pages++;
-        }
-    }
-    return free_pages;
+    // unsigned int free_pages = 0;
+    // for(unsigned int i = first_allocatable_page; i < page_count; ++i) {
+    //     if(get_page_state(i) == BITMAP_FREE) {
+    //         free_pages++;
+    //     }
+    // }
+    // return free_pages;
+    return free_page_count;
 }
