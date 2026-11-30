@@ -2,6 +2,7 @@
 CC = gcc
 LD = ld
 ASM = nasm
+OBJCOPY = objcopy
 QEMU = qemu-system-i386
 
 BUILD_DIR = build
@@ -18,30 +19,15 @@ CFLAGS = -m32 \
          -Iinclude/kernel \
          -Iinclude/kernel/utils \
          -Iinclude/kernel/boot \
+         -Iinclude/kernel/memory \
          -Ikernel \
          -MMD -MP \
          -c
 
 LDFLAGS = -m elf_i386 \
-          -T linker/linker.ld \
-          --oformat binary
+          -T linker/linker.ld
 
-BOOT_SRC = bootloader/bootloader.asm
-
-ASM_SRC = \
-    bootloader/stub.asm \
-    kernel/arch/x86/interrupts/idt.asm \
-    kernel/arch/x86/timer/irq0_stub.asm
-
-C_SRC = \
-    kernel/core/kernel.c \
-    kernel/arch/x86/interrupts/idt.c \
-    kernel/lib/print.c \
-    kernel/shell/shell.c \
-    kernel/arch/x86/memory/heap/heap.c \
-    kernel/arch/x86/timer/pit.c \
-    kernel/arch/x86/memory/pmm/pmm.c
-    
+BOOT_SRC = bootloader/stage1.asm
 
 ASM_OBJ = \
     $(BUILD_DIR)/bootloader/stub.o \
@@ -60,14 +46,24 @@ C_OBJ = \
 DEPFILES = $(C_OBJ:.o=.d)
 
 BOOT_BIN = $(BUILD_DIR)/boot.bin
+STAGE2_BIN = $(BUILD_DIR)/stage2.bin
+KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel.bin
+KERNEL_SECTORS = $(BUILD_DIR)/kernel_sectors.inc
 DISK_IMG = $(BUILD_DIR)/disk.img
 
-.PHONY: all run clean
-
+.PHONY: all run clean FORCE
 all: $(DISK_IMG)
 
-# Bootloader
+FORCE:
+
+$(KERNEL_SECTORS): FORCE $(KERNEL_BIN)
+	@sectors=$$(( ($$(stat -c%s $(KERNEL_BIN)) + 511) / 512 )); \
+	echo "KERNEL_SECTORS equ $$sectors" > $@
+
+
+
+# Stage 1
 
 $(BOOT_BIN): $(BOOT_SRC)
 	mkdir -p $(@D)
@@ -87,24 +83,37 @@ $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o: kernel/arch/x86/timer/irq0_s
 	mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
 
-# C source files
+# C sources
 
 $(BUILD_DIR)/kernel/%.o: kernel/%.c
 	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $< -o $@
 
-# Kernel
+# Kernel ELF
 
-$(KERNEL_BIN): $(ASM_OBJ) $(C_OBJ) linker/linker.ld
+$(KERNEL_ELF): $(ASM_OBJ) $(C_OBJ) linker/linker.ld
 	mkdir -p $(@D)
 	$(LD) $(LDFLAGS) -o $@ $(ASM_OBJ) $(C_OBJ)
 
+# Kernel binary
+
+$(KERNEL_BIN): $(KERNEL_ELF)
+	$(OBJCOPY) -O binary $< $@
+
+# Stage 2
+
+$(STAGE2_BIN): bootloader/stage2.asm $(KERNEL_SECTORS)
+	mkdir -p $(@D)
+	$(ASM) -f bin -I$(BUILD_DIR)/ $< -o $@
+
 # Disk image
 
-$(DISK_IMG): $(BOOT_BIN) $(KERNEL_BIN)
-	dd if=/dev/zero of=$@ bs=512 count=5
-	dd if=$(BOOT_BIN) of=$@ bs=512 count=1 conv=notrunc
-	dd if=$(KERNEL_BIN) of=$@ bs=512 seek=1 conv=notrunc
+$(DISK_IMG): $(BOOT_BIN) $(STAGE2_BIN) $(KERNEL_BIN)
+	@sectors=$$(( ($$(stat -c%s $(KERNEL_BIN)) + 511) / 512 )); \
+	truncate -s $$(( (5 + sectors) * 512 )) $@
+	dd if=$(BOOT_BIN) of=$@ bs=512 seek=0 conv=notrunc
+	dd if=$(STAGE2_BIN) of=$@ bs=512 seek=1 conv=notrunc
+	dd if=$(KERNEL_BIN) of=$@ bs=512 seek=5 conv=notrunc
 
 # Run
 

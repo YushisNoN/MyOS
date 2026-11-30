@@ -1,5 +1,5 @@
 
-#include "pmm.h"
+#include "memory/pmm.h"
 #include "print.h"
 
 #define BITMAP_USED 1

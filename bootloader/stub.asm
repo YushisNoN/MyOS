@@ -1,47 +1,97 @@
 [BITS 32]
-global _start
 
+global _start
 extern kernel_main
+extern boot_info
 extern __bss_start
 extern __bss_end
-extern boot_info
 
-section .text._start
+KERNEL_VMA_OFFSET equ 0xC0000000
+
+section .boot progbits alloc exec nowrite
+
 _start:
-
-    mov     esp,        0x90000
+    cli
     cld
 
-    mov     esi,        eax
-    mov     edx,        ebx
+    mov esp, 0x90000
 
-    mov byte [0xB8000], 'A'
-    mov byte [0xB8001], 0x0F
+    ; Сохраняем аргументы Stage 2
+    mov esi, eax                ; E820 address
+    mov edx, ebx                ; E820 count
 
-    mov byte [0xB8002], 'B'
-    mov byte [0xB8003], 0x0F
+    ; Обнуляем Page Directory и Page Table
+    mov edi, page_directory
+    xor eax, eax
+    mov ecx, 2048
+    rep stosd
 
-    ; Clear BSS
-    mov     edi,        __bss_start
-    mov     ecx,        __bss_end
-    sub     ecx,        edi
-    xor     eax,        eax
-    rep     stosb
+    ; Заполняем Page Table:
+    ; 1024 страницы по 4 KiB = 4 MiB
+    mov edi, page_table
+    mov eax, 0x00000003
+    mov ecx, 1024
 
-    ; Fill boot_info
-    mov     dword [boot_info],      esi
-    mov     dword [boot_info + 4],  edx
+.fill_page_table:
+    mov [edi], eax
+    add eax, 0x1000
+    add edi, 4
+    loop .fill_page_table
 
-    mov byte [0xB8004], 'C'
-    mov byte [0xB8005], 0x0F
+    ; Identity mapping: PDE[0]
+    mov eax, page_table
+    or eax, 0x03
+    mov [page_directory], eax
 
-    ; Call kernel_main( &boot_info )
-    sub     esp,        12
-    push    dword       boot_info
-    call    kernel_main
-    add     esp,        16
+    ; High Half mapping: PDE[768]
+    mov [page_directory + 768 * 4], eax
+
+    ; Загружаем Page Directory
+    mov eax, page_directory
+    mov cr3, eax
+
+    ; Включаем Paging
+    mov eax, cr0
+    or eax, 0x80000000
+    mov cr0, eax
+
+    ; Переход на High Half alias текущего кода
+    mov eax, .higher_half + KERNEL_VMA_OFFSET
+    jmp eax
+
+.higher_half:
+    ; Теперь доступны виртуальные адреса ядра
+    mov esp, 0xC0090000
+
+    ; Обнуляем BSS
+    mov edi, __bss_start
+    mov ecx, __bss_end
+    sub ecx, edi
+    xor eax, eax
+    rep stosb
+
+    ; Заполняем boot_info
+    mov [boot_info], esi
+    mov [boot_info + 4], edx
+
+    ; kernel_main(&boot_info)
+    mov eax, kernel_main
+    push dword boot_info
+    call eax
+    add esp, 4
 
 .hang:
     cli
     hlt
-    jmp     .hang
+    jmp .hang
+
+
+section .boot_bss nobits alloc noexec write align=4096
+
+align 4096
+page_directory:
+    resb 4096
+
+align 4096
+page_table:
+    resb 4096
