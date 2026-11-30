@@ -125,3 +125,25 @@ unsigned int paging_get_physical_address(unsigned int virtual_address) {
     unsigned int physical_address = (entry & 0xFFFFF000) | (virtual_address & 0xFFF);
     return physical_address;
 }
+
+int paging_protect_page(unsigned int virtual_address, unsigned int flags) {
+    if(virtual_address & (PAGE_SIZE - 1)) {
+        return -1;
+    }
+
+    unsigned int pde = (virtual_address >> 22) & 0x3FF;
+    unsigned int pte = (virtual_address >> 12) & 0x3FF;
+    unsigned int* page_table = paging_get_page_table(pde, 0);
+
+    if(!page_table) {
+        return -1;
+    }
+    unsigned int entry = page_table[pte];
+    if(!(entry & PAGE_PRESENT)) {
+        return -1;
+    }
+    page_table[pte] = (entry & 0xFFFFF000) | (flags & 0x00000FFF) | PAGE_PRESENT;
+    __asm__ volatile("invlpg (%0)" :: "r"(virtual_address) : "memory");
+    return 0;
+
+}

@@ -19,5 +19,6 @@ int paging_unmap_page(unsigned int virtual_address);
 
 unsigned int paging_get_physical_address(unsigned int virtual_address);
 
+int paging_protect_page(unsigned int virtual_address, unsigned int flags);
 
 #endif
