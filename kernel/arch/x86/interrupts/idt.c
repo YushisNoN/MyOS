@@ -3,6 +3,7 @@
 #include "print.h"
 #include "shell.h"
 
+extern void page_fault_stub(void);
 
 struct IDT_ENTRY {
     unsigned short int offset_lowerbits;
@@ -96,6 +97,7 @@ struct IDT_ENTRY IDT[IDT_SIZE];
 
 void idt_init(void) {
 
+    // Keyboad init
     unsigned long keyboard_address;
     unsigned long idt_address;
     unsigned long idt_ptr[2];
@@ -126,7 +128,16 @@ void idt_init(void) {
     idt_address = (unsigned long)IDT ;
     idt_ptr[0] = (sizeof (struct IDT_ENTRY) * IDT_SIZE) + ((idt_address & 0xFFFF) << 16); 
     idt_ptr[1] = idt_address >> 16;
+
+    // Page fault init
+
+    idt_set_entry(14, (unsigned long)page_fault_stub, 0x08, 0x8E);
+
+
     load_idt(idt_ptr);
+    
+    
+
     kprintf("IDT init\n");
 }
 
@@ -244,6 +255,49 @@ void keyboard_handler_main(void) {
         }
     }
     write_port(0x20, 0x20);
+}
+
+void page_fault_handler(unsigned int error_code) {
+    unsigned int fault_address;
+
+    __asm__ volatile("mov %%cr2, %0" : "=r"(fault_address));
+
+    kprintf("\n[PAGE FAULT]\n");
+    kprintf("Address: %u\n", fault_address);
+    kprintf("Error Code: %u\n", error_code);
+
+    // Present bit
+    if (error_code & (1 << 0)) {
+        kprintf("Reason: Protection violation\n");
+    } else {
+        kprintf("Reason: Page not present\n");
+    }
+
+    // Read / Write
+    if (error_code & (1 << 1)) {
+        kprintf("Operation: Write\n");
+    } else {
+        kprintf("Operation: Read\n");
+    }
+
+    // User / Kernel
+    if (error_code & (1 << 2)) {
+        kprintf("Privilege: User\n");
+    } else {
+        kprintf("Privilege: Kernel\n");
+    }
+
+    if (error_code & (1 << 3)) {
+        kprintf("Reserved bit violation\n");
+    }
+
+    if (error_code & (1 << 4)) {
+        kprintf("Instruction fetch\n");
+    }
+
+    for (;;) {
+        __asm__ volatile("cli; hlt");
+    }
 }
 
 void idt_set_entry(unsigned char num, unsigned long base, unsigned short sel, unsigned char flags) {

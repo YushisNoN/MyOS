@@ -62,6 +62,14 @@ void kernel_main(struct boot_info* info) {
         pmm_free_page(test_page);
     }
     idt_init();
+
+    kprintf("Testing Page Fault...\n");
+
+    volatile unsigned int* ptr = (unsigned int*)0x40000000;
+    unsigned int value = *ptr;
+
+    kprintf("Page Fault test FAILED: %x\n", value);
+
     pit_init(100);
     kb_init();
     heap_init();

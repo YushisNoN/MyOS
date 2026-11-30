@@ -71,7 +71,7 @@ void print_uint(unsigned int num) {
     if(num == 0) {
         return;
     }
-    print_int(num / 10);
+    print_uint(num / 10);
     putchar('0' + (num % 10));
 }
 
@@ -110,7 +110,11 @@ void kprintf(char* format, ...) {
                 putchar(c);
             } else if(*format == 'u') {
                 unsigned int c = (unsigned int)va_arg(ap, unsigned int);
-                print_uint(c);
+                if (c == 0) {
+                    putchar('0');
+                } else {
+                    print_uint(c);
+                }
             }
         } 
         else {

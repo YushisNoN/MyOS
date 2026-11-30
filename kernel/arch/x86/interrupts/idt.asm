@@ -5,6 +5,8 @@ global write_port
 global load_idt
 global keyboard_handler
 
+global page_fault_stub
+extern page_fault_handler
 
 read_port:
     mov     edx,        [esp + 4]
@@ -27,4 +29,16 @@ keyboard_handler:
     pushad
     call    keyboard_handler_main
     popad
+    iretd
+
+page_fault_stub:
+    pusha
+
+    push    dword [esp + 32]
+    call    page_fault_handler
+    add     esp,    4
+
+    popa
+    add     esp,    4
+
     iretd
