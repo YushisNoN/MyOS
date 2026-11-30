@@ -32,7 +32,39 @@ void kernel_main(struct boot_info* info) {
 
     kprintf("PMM initialized!\n");
     paging_init();
-    
+
+    unsigned int test_page = pmm_alloc_page();
+
+    if (!test_page) {
+        kprintf("[PAGING TEST] PMM allocation failed\n");
+    }
+    else {
+        unsigned int test_virtual = 0xD0000000;
+
+        int result = paging_map_page(
+            test_virtual,
+            test_page,
+            PAGE_WRITABLE
+        );
+
+        if (result != 0) {
+            kprintf("[PAGING TEST] Mapping failed\n");
+        }
+        else {
+            volatile unsigned int* ptr =
+                (volatile unsigned int*)test_virtual;
+
+            *ptr = 0x12345678;
+
+            if (*ptr == 0x12345678) {
+                kprintf("[PAGING TEST] Mapping OK\n");
+            }
+            else {
+                kprintf("[PAGING TEST] Read/write failed\n");
+            }
+        }
+    }
+
     idt_init();
     pit_init(100);
     kb_init();

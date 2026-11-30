@@ -1,4 +1,5 @@
 #include "memory/paging.h"
+#include "memory/pmm.h"
 #include "print.h"
 
 void paging_init(void) {
@@ -9,5 +10,57 @@ void paging_init(void) {
     } else {
         kprintf("[PAGING] Recursive mapping FAILED\n");
     }
+
+}
+
+static unsigned int* paging_get_page_table(unsigned int index, int create) {
+
+    if (index >= 1023)
+    {
+        return 0;
+    }
+    unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
+
+    if(!(page_directory[index] & PAGE_PRESENT)) {
+        if(!create) {
+            return 0;
+        }
+        unsigned int table_address = pmm_alloc_page();
+        if(!table_address) {
+            return 0;
+        }
+
+        page_directory[index] = table_address | PAGE_PRESENT | PAGE_WRITABLE;
+        __asm__ volatile("invlpg (%0)" :: "r"(PAGE_TABLES + index * PAGE_SIZE): "memory");
+
+        unsigned int* table = (unsigned int*)(PAGE_TABLES + index * PAGE_SIZE);
+        for (unsigned int i = 0; i < 1024; i++)
+        {
+            table[i] = 0;
+        }
+
+    }
+    return (unsigned int*)(PAGE_TABLES + index * PAGE_SIZE);
+}
+
+int paging_map_page(unsigned int virtual_address, unsigned int physical_address, unsigned int flags) {
     
+    if ((virtual_address & (PAGE_SIZE - 1)) || (physical_address & (PAGE_SIZE - 1)))
+    {
+        return -1;
+    }
+
+
+    unsigned int pde = (virtual_address >> 22) & 0x3FF;
+    unsigned int pte = (virtual_address >> 12) & 0x3FF;
+    unsigned int offset = (virtual_address) & 0xFFF;
+
+    unsigned int* table = paging_get_page_table(pde, 1);
+
+    if (!table){
+        return -1;
+    }
+    table[pte] = physical_address | flags | PAGE_PRESENT;
+    __asm__ volatile("invlpg (%0)" :: "r"(virtual_address): "memory");
+    return 0;
 }
