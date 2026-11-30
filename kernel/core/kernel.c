@@ -62,8 +62,13 @@ void kernel_main(struct boot_info* info) {
             else {
                 kprintf("[PAGING TEST] Read/write failed\n");
             }
+            if (paging_unmap_page(test_virtual) == 0)
+                kprintf("[PAGING TEST] Unmap OK\n");
+            else
+                kprintf("[PAGING TEST] Unmap FAILED\n");
         }
     }
+
 
     idt_init();
     pit_init(100);
