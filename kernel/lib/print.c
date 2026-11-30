@@ -69,6 +69,14 @@ void print_int(int num) {
     putchar('0' + (num % 10));
 }
 
+void print_uint(unsigned int num) {
+    if(num == 0) {
+        return;
+    }
+    print_int(num / 10);
+    putchar('0' + (num % 10));
+}
+
 void video_print(const char* message) {
     int i = 0;
     while(message[i] != '\0') {
@@ -102,8 +110,11 @@ void kprintf(char* format, ...) {
             } else if(*format == 'c') {
                 char c = (char)va_arg(ap, int);
                 putchar(c);
+            } else if(*format == 'u') {
+                unsigned int c = (unsigned int)va_arg(ap, unsigned int);
+                print_uint(c);
             }
-        }
+        } 
         else {
             putchar(*format);
         }
