@@ -1,5 +1,6 @@
 
 #include "memory/pmm.h"
+#include "memory/heap.h"
 #include "print.h"
 
 #define BITMAP_USED 1
@@ -36,10 +37,8 @@ static unsigned long long align_down_page(unsigned long long value) {
     return value & ~((unsigned long long)PAGE_SIZE - 1);
 }
 
-unsigned int find_bitmap_region(struct boot_info* info,
-                                unsigned int size) {
-    struct e820_entry* entry =
-        (struct e820_entry*)info->memory_map_address;
+unsigned int find_bitmap_region(struct boot_info* info, unsigned int size) {
+    struct e820_entry* entry = (struct e820_entry*)info->memory_map_address;
 
     unsigned long long kernel_end = (unsigned int)_kernel_end;
 
@@ -47,7 +46,7 @@ unsigned int find_bitmap_region(struct boot_info* info,
         kernel_end = MIN_MEMORY_ADDRESS;
     }
 
-    kernel_end = align_up_page(kernel_end);
+    kernel_end = align_up_page(kernel_end + HEAP_MAX_SIZE);
 
     unsigned long long required_size = align_up_page(size);
 
@@ -305,6 +304,9 @@ int pmm_init(struct boot_info* info) {
     kernel_end = align_up_page(kernel_end);
 
     set_memory_range(0, kernel_end, BITMAP_USED);
+    unsigned long long heap_end = align_up_page((unsigned long long)_kernel_end + HEAP_MAX_SIZE);
+
+    set_memory_range(kernel_end, heap_end, BITMAP_USED);
 
     unsigned long long map_start = info->memory_map_address;
 
@@ -338,14 +340,23 @@ int pmm_init(struct boot_info* info) {
             free_page_count++;
         }
     }
+
+    kprintf("Bitmap address: %u\n", bitmap_address);
+    kprintf("Allocation bitmap address: %u\n", allocation_bitmap_address);
+    kprintf("Bitmap stride: %u\n", bitmap_stride);
+
+    kprintf("Bitmap first page: %u\n", bitmap_first_page);
+    kprintf("Bitmap last page: %u\n", bitmap_last_page);
+
+    kprintf("First allocatable page: %u\n", first_allocatable_page);
+
     kprintf("PMM: initialized\n");
 
     return 1;
 }
 
 
-static unsigned int find_free_page(unsigned int start,
-                                   unsigned int end) {
+static unsigned int find_free_page(unsigned int start, unsigned int end) {
     for (unsigned int page = start; page < end; page++) {
 
         if (get_page_state(page) == BITMAP_FREE) {
@@ -389,20 +400,23 @@ void pmm_free_page(unsigned int address) {
     }
 
     unsigned int page = address / PAGE_SIZE;
-
-    if (page < first_allocatable_page || page >= page_count) {
-        return;
-    }
-    if (page >= bitmap_first_page &&
-        page < bitmap_last_page) {
+    if(page < first_allocatable_page || page >= page_count) {
+       // kprintf("PMM FREE REJECT: invalid range\n");
         return;
     }
 
-    if (get_allocation_state(page) == 0) {
+    if(page >= bitmap_first_page && page < bitmap_last_page) {
+       // kprintf("PMM FREE REJECT: bitmap region\n");
         return;
     }
 
-    if (get_page_state(page) != BITMAP_USED) {
+    if(get_allocation_state(page) == 0) {
+        //kprintf("PMM FREE REJECT: not allocated\n");
+        return;
+    }
+
+    if(get_page_state(page) != BITMAP_USED) {
+       // kprintf("PMM FREE REJECT: page is not used\n");
         return;
     }
 

@@ -2,6 +2,7 @@
 #include "../../../drivers/keyboard/keyboard.h"
 #include "print.h"
 #include "shell.h"
+#include "memory/vmm.h"
 
 extern void page_fault_stub(void);
 
@@ -266,34 +267,12 @@ void page_fault_handler(unsigned int error_code) {
     kprintf("Address: %u\n", fault_address);
     kprintf("Error Code: %u\n", error_code);
 
-    // Present bit
-    if (error_code & (1 << 0)) {
-        kprintf("Reason: Protection violation\n");
-    } else {
-        kprintf("Reason: Page not present\n");
+    if (vmm_handle_page_fault(fault_address, error_code) == 0) {
+        kprintf("Demand Paging: SUCCESS\n");
+        return;
     }
 
-    // Read / Write
-    if (error_code & (1 << 1)) {
-        kprintf("Operation: Write\n");
-    } else {
-        kprintf("Operation: Read\n");
-    }
-
-    // User / Kernel
-    if (error_code & (1 << 2)) {
-        kprintf("Privilege: User\n");
-    } else {
-        kprintf("Privilege: Kernel\n");
-    }
-
-    if (error_code & (1 << 3)) {
-        kprintf("Reserved bit violation\n");
-    }
-
-    if (error_code & (1 << 4)) {
-        kprintf("Instruction fetch\n");
-    }
+    kprintf("Unhandled Page Fault!\n");
 
     for (;;) {
         __asm__ volatile("cli; hlt");

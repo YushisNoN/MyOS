@@ -4,6 +4,8 @@
 #include "print.h"
 
 extern unsigned char _kernel_end[];
+extern unsigned char _kernel_virtual_end[];
+
 
 struct block_header {
     unsigned int size;
@@ -21,7 +23,7 @@ void heap_init() {
     if(NULL != heap_head) {
         return;
     }
-    unsigned int start = ALIGN_UP((unsigned int)_kernel_end, ALIGNMENT);
+    unsigned int start = ALIGN_UP((unsigned int)_kernel_virtual_end, ALIGNMENT);
     if(start >= HEAP_CEILING) {
         return;
     }

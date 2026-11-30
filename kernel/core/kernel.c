@@ -7,6 +7,7 @@
 #include "memory/pmm.h"
 #include "memory/heap.h"
 #include "memory/paging.h"
+#include "memory/vmm.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -32,47 +33,72 @@ void kernel_main(struct boot_info* info) {
 
     kprintf("PMM initialized!\n");
     paging_init();
+    heap_init();
 
-    unsigned int test_virtual = 0xD0000000;
-    unsigned int test_page = pmm_alloc_page();
-
-    if (test_page && paging_map_page(test_virtual, test_page, PAGE_WRITABLE) == 0) {
-
-        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
-        unsigned int* page_table = (unsigned int*)(PAGE_TABLES + 
-                                (((test_virtual >> 22) & 0x3FF) * PAGE_SIZE));
-
-        // Запрещаем запись
-        if (paging_protect_page(test_virtual, 0) == 0 &&
-            !(page_table[(test_virtual >> 12) & 0x3FF] & PAGE_WRITABLE)) {
-            kprintf("[PAGING TEST] WRITE PROTECT OK\n");
-        } else {
-            kprintf("[PAGING TEST] WRITE PROTECT FAILED\n");
-        }
-
-        // Возвращаем разрешение записи
-        if (paging_protect_page(test_virtual, PAGE_WRITABLE) == 0 &&
-            (page_table[(test_virtual >> 12) & 0x3FF] & PAGE_WRITABLE)) {
-            kprintf("[PAGING TEST] WRITE RESTORE OK\n");
-        } else {
-            kprintf("[PAGING TEST] WRITE RESTORE FAILED\n");
-        }
-
-        paging_unmap_page(test_virtual);
-        pmm_free_page(test_page);
-    }
     idt_init();
+    if(vmm_add_region(0x40000000,0x40010000,VMA_READ | VMA_WRITE) != 0) {
+        kprintf("VMA registration FAILED!\n");
+    }
 
-    kprintf("Testing Page Fault...\n");
+    kprintf("\nTesting Demand Paging...\n");
 
     volatile unsigned int* ptr = (unsigned int*)0x40000000;
-    unsigned int value = *ptr;
 
-    kprintf("Page Fault test FAILED: %x\n", value);
+    if(paging_get_physical_address((unsigned int)ptr) != 0xFFFFFFFF) {
+        kprintf("TEST FAILED: Page already mapped\n");
+    } else {
+        unsigned int value = *ptr;
+
+        if(value == 0) {
+            kprintf("ZERO INITIALIZATION: OK\n");
+        } else {
+            kprintf("ZERO INITIALIZATION: FAILED\n");
+        }
+
+        *ptr = 0x12345678;
+
+        if(*ptr == 0x12345678) {
+            kprintf("WRITE TEST: OK\n");
+        } else {
+            kprintf("WRITE TEST: FAILED\n");
+        }
+
+        if(paging_get_physical_address((unsigned int)ptr) != 0xFFFFFFFF) {
+            kprintf("MAPPING TEST: OK\n");
+        } else {
+            kprintf("MAPPING TEST: FAILED\n");
+        }
+    }
+
+    kprintf("\nTesting VMM Remove Region...\n");
+
+    unsigned int free_before_remove = pmm_get_free_page_count();
+
+    if(vmm_remove_region(0x40000000) == 0) {
+        kprintf("VMA REMOVE: OK\n");
+    } else {
+        kprintf("VMA REMOVE: FAILED\n");
+    }
+
+    unsigned int physical = paging_get_physical_address(0x40000000);
+
+    if(physical == 0xFFFFFFFF) {
+        kprintf("UNMAPPING TEST: OK\n");
+    } else {
+        kprintf("UNMAPPING TEST: FAILED\n");
+    }
+
+    unsigned int free_after_remove = pmm_get_free_page_count();
+
+    if(free_after_remove > free_before_remove) {
+        kprintf("PHYSICAL PAGE RELEASE: OK\n");
+    } else {
+        kprintf("PHYSICAL PAGE RELEASE: FAILED\n");
+    }
 
     pit_init(100);
     kb_init();
-    heap_init();
+    
     unsigned int before = pmm_get_free_page_count();
 
     unsigned int page = pmm_alloc_page();

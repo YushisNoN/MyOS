@@ -4,7 +4,7 @@
 
 #define HEAP_SIZE     64 * 1024 
 #define HEAP_MAX_SIZE 128 * 1024
-#define HEAP_CEILING  0x90000U // safe zone 
+#define HEAP_CEILING  0xC0400000 // safe zone 
 #define MIN_EFF_PLACE 8
 
 #define ALIGNMENT     8U
