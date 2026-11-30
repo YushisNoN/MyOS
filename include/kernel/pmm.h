@@ -21,4 +21,6 @@ void bitmap_clear(uint32_t page);
 
 unsigned int find_bitmap_region(struct boot_info* info, unsigned int size);
 
+
+unsigned int pmm_get_free_page_count(void);
 #endif
