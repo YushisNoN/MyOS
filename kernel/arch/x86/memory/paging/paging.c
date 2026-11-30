@@ -50,14 +50,17 @@ int paging_map_page(unsigned int virtual_address, unsigned int physical_address,
         return -1;
     }
 
-
     unsigned int pde = (virtual_address >> 22) & 0x3FF;
     unsigned int pte = (virtual_address >> 12) & 0x3FF;
-    unsigned int offset = (virtual_address) & 0xFFF;
 
     unsigned int* table = paging_get_page_table(pde, 1);
 
     if (!table){
+        return -1;
+    }
+
+    if (table[pte] & PAGE_PRESENT)
+    {
         return -1;
     }
     table[pte] = physical_address | flags | PAGE_PRESENT;
@@ -82,7 +85,26 @@ int paging_unmap_page(unsigned int virtual_address) {
         return -1;
     }
     table[pte] = 0;
+    unsigned int entry = 1;
+    for(unsigned int i = 0; i < 1024; i++) {
+        if(table[i] & PAGE_PRESENT) {
+            entry = 0;
+            break;
+        }
+    }
     __asm__ volatile("invlpg (%0)" :: "r"(virtual_address): "memory");
+
+    if(entry && pde != 0 && pde != 768) {
+        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
+        unsigned int table_physical = page_directory[pde] & 0xFFFFF000;
+        if(table_physical == 0) {
+            return -1;
+        }
+        page_directory[pde] = 0;
+        unsigned int table_virtual = PAGE_TABLES + pde * PAGE_SIZE;
+        __asm__ volatile("invlpg (%0)" :: "r"(table_virtual): "memory");
+        pmm_free_page(table_physical);
+    }
     return 0;
 }
 
