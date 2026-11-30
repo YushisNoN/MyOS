@@ -41,7 +41,8 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/shell/shell.o \
     $(BUILD_DIR)/kernel/arch/x86/memory/heap/heap.o \
     $(BUILD_DIR)/kernel/arch/x86/timer/pit.o \
-    $(BUILD_DIR)/kernel/arch/x86/memory/pmm/pmm.o
+    $(BUILD_DIR)/kernel/arch/x86/memory/pmm/pmm.o \
+    $(BUILD_DIR)/kernel/arch/x86/memory/paging/paging.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 

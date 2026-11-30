@@ -4,9 +4,9 @@
 #include "shell.h"
 #include "pit.h"
 #include "e820.h"
-#include "pmm.h"
-#include "heap.h"
-
+#include "memory/pmm.h"
+#include "memory/heap.h"
+#include "memory/paging.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -31,7 +31,8 @@ void kernel_main(struct boot_info* info) {
     }
 
     kprintf("PMM initialized!\n");
-
+    paging_init();
+    
     idt_init();
     pit_init(100);
     kb_init();

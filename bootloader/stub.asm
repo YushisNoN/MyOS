@@ -46,6 +46,10 @@ _start:
     ; High Half mapping: PDE[768]
     mov [page_directory + 768 * 4], eax
 
+    mov eax, page_directory
+    or eax, 0x03
+    mov [page_directory + 1023 * 4], eax
+
     ; Загружаем Page Directory
     mov eax, page_directory
     mov cr3, eax
