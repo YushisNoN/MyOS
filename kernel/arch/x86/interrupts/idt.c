@@ -6,6 +6,8 @@
 
 extern void page_fault_stub(void);
 
+
+
 struct IDT_ENTRY {
     unsigned short int offset_lowerbits;
     unsigned short int section_selector;

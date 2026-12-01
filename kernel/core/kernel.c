@@ -112,6 +112,9 @@ void kernel_main(struct boot_info* info) {
     kprintf("Before: %u\n", before);
     kprintf("After alloc: %u\n", after_alloc);
     kprintf("After free: %u\n", after_free);
+
+    
+    
     print_prompt();
 
     while(1) {
