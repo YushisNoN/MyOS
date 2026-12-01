@@ -2,7 +2,22 @@
 #include "memory/pmm.h"
 #include "print.h"
 
+unsigned int cr0;
+
 void paging_init(void) {
+
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+    cr0 |= 0x00010000;
+    __asm__ volatile("mov %0, %%cr0" :: "r"(cr0): "memory");
+
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+
+    if(cr0 & 0x00010000) {
+        kprintf("[PAGING] CR0.WP enabled\n");
+    } else {
+        kprintf("[PAGING] CR0.WP disabled\n");
+    }
+
     unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
 
     if(page_directory[1023] & PAGE_PRESENT) {
@@ -54,6 +69,12 @@ int paging_map_page(unsigned int virtual_address, unsigned int physical_address,
     unsigned int pte = (virtual_address >> 12) & 0x3FF;
 
     unsigned int* table = paging_get_page_table(pde, 1);
+    
+    if(flags & PAGE_USER) {
+        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
+        page_directory[pde] |= PAGE_USER;
+    }
+
 
     if (!table){
         return -1;
@@ -142,7 +163,12 @@ int paging_protect_page(unsigned int virtual_address, unsigned int flags) {
     if(!(entry & PAGE_PRESENT)) {
         return -1;
     }
-    page_table[pte] = (entry & 0xFFFFF000) | (flags & 0x00000FFF) | PAGE_PRESENT;
+
+    if(flags & PAGE_USER) {
+        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
+        page_directory[pde] |= PAGE_USER;
+    }
+    page_table[pte] = (entry & 0xFFFFF000) |(flags & (PAGE_WRITABLE | PAGE_USER)) | PAGE_PRESENT;
     __asm__ volatile("invlpg (%0)" :: "r"(virtual_address) : "memory");
     return 0;
 
