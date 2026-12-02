@@ -20,6 +20,7 @@ CFLAGS = -m32 \
          -Iinclude/kernel/utils \
          -Iinclude/kernel/boot \
          -Iinclude/kernel/memory \
+         -Iinclude/kernel/process \
          -Ikernel \
          -MMD -MP \
          -c
@@ -45,6 +46,7 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/arch/x86/memory/paging/paging.o \
     $(BUILD_DIR)/kernel/arch/x86/memory/vmm/vmm.o \
     $(BUILD_DIR)/kernel/lib/memset.o \
+    $(BUILD_DIR)/kernel/arch/x86/memory/address_space.o \
 
 DEPFILES = $(C_OBJ:.o=.d)
 
