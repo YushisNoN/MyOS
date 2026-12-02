@@ -68,22 +68,29 @@ int paging_map_page(unsigned int virtual_address, unsigned int physical_address,
     unsigned int pde = (virtual_address >> 22) & 0x3FF;
     unsigned int pte = (virtual_address >> 12) & 0x3FF;
 
+    if (pde == 1023){
+        return -1;
+    } 
+
     unsigned int* table = paging_get_page_table(pde, 1);
-    
-    if(flags & PAGE_USER) {
-        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
-        page_directory[pde] |= PAGE_USER;
+    if (!table) {
+        return -1;
     }
 
-
-    if (!table){
+    if ((flags & PAGE_USER) && virtual_address >= 0xC0000000) {
         return -1;
+    }
+
+    if (flags & PAGE_USER) {
+        unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
+        page_directory[pde] |= PAGE_USER;
     }
 
     if (table[pte] & PAGE_PRESENT)
     {
         return -1;
     }
+
     table[pte] = physical_address | flags | PAGE_PRESENT;
     __asm__ volatile("invlpg (%0)" :: "r"(virtual_address): "memory");
     return 0;
@@ -172,4 +179,38 @@ int paging_protect_page(unsigned int virtual_address, unsigned int flags) {
     __asm__ volatile("invlpg (%0)" :: "r"(virtual_address) : "memory");
     return 0;
 
+}
+
+static int temporary_mapping_active = 0;
+void* paging_map_temporary(unsigned int physical_address) {
+    if(temporary_mapping_active) {
+        return 0;
+    }
+    if(physical_address & (PAGE_SIZE - 1)) {
+        return 0;
+    }
+
+    if(paging_map_page(TEMP_MAPPING_ADDRESS, physical_address, PAGE_WRITABLE) != 0) {
+        return 0;
+    }
+    temporary_mapping_active = 1;
+    return (void*)TEMP_MAPPING_ADDRESS;
+}
+
+int paging_unmap_temporary(void) {
+    if(!temporary_mapping_active) {
+        return -1;
+    }
+    if(paging_unmap_page(TEMP_MAPPING_ADDRESS) != 0) {
+        return -1;
+    }
+    temporary_mapping_active = 0;
+    return 0;
+}
+
+void paging_switch_directory(unsigned int physical_address) {
+    if(physical_address & (PAGE_SIZE - 1)) {
+        return;
+    }
+    __asm__ volatile("mov %0, %%cr3" :: "r"(physical_address): "memory");
 }
