@@ -56,9 +56,7 @@ int address_space_map_page(
         return -1;
     }
 
-    if(virtual_address >= 0xC0000000) {
-        return -1;
-    }
+
     unsigned int pde = (virtual_address >> 22) & 0x3FF;
     unsigned int pte = (virtual_address >> 12) & 0x3FF;
 
@@ -88,11 +86,17 @@ int address_space_map_page(
             pmm_free_page(page_table_physical);
             return -1;
         }
-        page_directory[pde] = page_table_physical | PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER;
+        page_directory[pde] = page_table_physical | PAGE_PRESENT | PAGE_WRITABLE;
+        if(flags & PAGE_USER) {
+            page_directory[pde] |= PAGE_USER;
+        }
         paging_unmap_temporary();
-        pde_entry = page_table_physical | PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER;
+        pde_entry = page_table_physical | PAGE_PRESENT | PAGE_WRITABLE;
     } else {
-        page_directory[pde] != PAGE_USER | PAGE_WRITABLE;
+        page_directory[pde] = page_directory[pde] | PAGE_WRITABLE;
+        if(flags & PAGE_USER) {
+            page_directory[pde] |= PAGE_USER;
+        }
         paging_unmap_temporary();
     }
     unsigned int page_table_physical = pde_entry & 0xFFFFF000;
@@ -104,7 +108,7 @@ int address_space_map_page(
         paging_unmap_temporary();
         return -1;
     }
-    page_table[pte] = physical_address | (flags & PAGE_WRITABLE) | PAGE_USER | PAGE_PRESENT;
+    page_table[pte] = physical_address | flags | PAGE_PRESENT;
     paging_unmap_temporary();
     return 0;
 }

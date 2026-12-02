@@ -47,6 +47,7 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/arch/x86/memory/vmm/vmm.o \
     $(BUILD_DIR)/kernel/lib/memset.o \
     $(BUILD_DIR)/kernel/arch/x86/memory/address_space.o \
+    $(BUILD_DIR)/kernel/process/process.o \
 
 DEPFILES = $(C_OBJ:.o=.d)
 

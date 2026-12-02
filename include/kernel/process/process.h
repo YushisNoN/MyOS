@@ -2,7 +2,11 @@
 #ifndef PROCESS_H
 #define PROCESS_H
 #include "memory/address_space.h"
+#include "memory/pmm.h"
 
+#define KERNEL_STACK_BASE 0xC04010000
+#define KERNEL_STACK_SIZE PAGE_SIZE
+#define KERNEL_STACK_SLOT (2 * PAGE_SIZE)
 
 typedef enum {
     PROCESS_READY,      // 0
@@ -17,9 +21,11 @@ typedef struct process {
     address_space_t address_space;
     unsigned int kernel_stack;
     unsigned int kernel_stack_top;
-    
+    unsigned int entry_point;
     //tmp
     unsigned int saved_kernel_esp;
 } process_t;
 
+
+process_t *process_create(unsigned int entry_point);
 #endif
