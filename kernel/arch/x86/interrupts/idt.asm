@@ -26,7 +26,32 @@ load_idt:
 
 keyboard_handler:
     pushad
+    push    ds
+    push    es
+    push    fs
+    push    gs
+
+    mov     ax,     0x10
+    mov     ds,     ax
+    mov     es,     ax
+    mov     fs,     ax
+    mov     gs,     ax
+
+    cld
+
+    mov     eax,    esp
+    and     esp,    0xFFFFFFF0
+    sub     esp,    16
+    mov     [esp],  eax
+
     call    keyboard_handler_main
+
+    mov     esp,    [esp]
+
+    pop     gs
+    pop     fs
+    pop     es
+    pop     ds
     popad
     iretd
 

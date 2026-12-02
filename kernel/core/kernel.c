@@ -57,8 +57,8 @@ void kernel_main(struct boot_info* info) {
     pit_init(100);
 
 
-    //kb_init();
-    //sti();
+    kb_init();
+    sti();
     unsigned int before = pmm_get_free_page_count();
     unsigned int page = pmm_alloc_page();
     unsigned int after_alloc = pmm_get_free_page_count();
