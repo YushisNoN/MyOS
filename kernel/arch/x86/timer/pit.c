@@ -6,7 +6,9 @@
 extern void irq0_stub(void);
 
 static volatile unsigned int system_ticks = 0;
+
 static unsigned int timer_freq = 0;
+
 
 void pit_irq_handler(void) {
     system_ticks++;

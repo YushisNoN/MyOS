@@ -22,6 +22,12 @@ process_t *process_create(unsigned int entry_point) {
         return NULL;
     }
 
+    if(address_space_map_page(&process->address_space, 0x8000, 0x8000, PAGE_WRITABLE) != 0) {
+        address_space_destroy(&process->address_space);
+        kfree(process);
+        return NULL;
+    }
+
     process->entry_point = entry_point;
     process->state = PROCESS_READY;
     process->pid = next_pid++;
@@ -52,6 +58,13 @@ process_t *process_create(unsigned int entry_point) {
         return NULL;
     }
 
+    if(address_space_map_page(&process->address_space, 0xB8000, 0xB8000, PAGE_WRITABLE) != 0)  {
+        pmm_free_page(stack_physical);
+        address_space_destroy(&process->address_space);
+        kfree(process);
+        return NULL;
+    }
+
     stack = paging_map_temporary(stack_physical);
     if(!stack) {
         pmm_free_page(stack_physical);
@@ -60,13 +73,13 @@ process_t *process_create(unsigned int entry_point) {
         return NULL;
     }
 
-    unsigned int* stack_frame = (unsigned int*)((unsigned int)stack +  PAGE_SIZE - 40);
+    unsigned int* stack_frame = (unsigned int*)((unsigned int)stack +  PAGE_SIZE - 52);
     for(unsigned int i = 0; i < 8; i++) {
         stack_frame[i] = 0;
     }
     stack_frame[8] = (unsigned int)process_start;
     stack_frame[9] = entry_point;
-    process->saved_kernel_esp = KERNEL_STACK_BASE + PAGE_SIZE - 40;
+    process->saved_kernel_esp = KERNEL_STACK_BASE + PAGE_SIZE - 52;
 
     process->kernel_stack = KERNEL_STACK_BASE;
     process->kernel_stack_top = KERNEL_STACK_BASE + PAGE_SIZE;

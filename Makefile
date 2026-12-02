@@ -3,7 +3,7 @@ CC = gcc
 LD = ld
 ASM = nasm
 OBJCOPY = objcopy
-QEMU = qemu-system-i386
+QEMU = qemu-system-i386 -no-reboot -d int,cpu_reset -D qemu.log
 
 BUILD_DIR = build
 
@@ -34,7 +34,8 @@ ASM_OBJ = \
     $(BUILD_DIR)/bootloader/stub.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o \
     $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o \
-    $(BUILD_DIR)/kernel/process/context_switch_asm.o
+    $(BUILD_DIR)/kernel/process/context_switch_asm.o \
+    $(BUILD_DIR)/kernel/process/process_start_asm.o
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
@@ -87,6 +88,14 @@ $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o: kernel/arch/x86/interrupts/id
 	$(ASM) -f elf32 $< -o $@
 
 $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o: kernel/arch/x86/timer/irq0_stub.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+$(BUILD_DIR)/kernel/process/context_switch_asm.o: kernel/process/context_switch.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+$(BUILD_DIR)/kernel/process/process_start_asm.o: kernel/process/process_start.asm
 	mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
 

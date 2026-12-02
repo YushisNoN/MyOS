@@ -22,7 +22,6 @@ write_port:
 load_idt:
     mov     edx,        [esp + 4]
     lidt    [edx]
-    sti
     ret
 
 keyboard_handler:

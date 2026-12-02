@@ -8,6 +8,7 @@
 #include "memory/heap.h"
 #include "memory/paging.h"
 #include "memory/vmm.h"
+#include "kernel/process/process.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -16,6 +17,19 @@ extern unsigned char _kernel_end[];
 int cursor_offset = 0;
 unsigned short* video_memory = (unsigned short*) 0xB8000;
 struct boot_info boot_info; 
+
+
+void test_process(void) {
+    volatile unsigned short* vga = (volatile unsigned short*) 0xB8000;
+    vga[0] = 0x0F50;
+    while(1) {
+        unsigned int ticks = pit_get_ticks();
+        vga[1] = 0x0F00 | ('0' + ((ticks / 100) % 10));
+        vga[2] = 0x0F00 | ('0' + ((ticks / 10) % 10));
+        vga[3] = 0x0F00 | ('0' + (ticks % 10));
+        __asm__ volatile("hlt");
+    }
+}
 
 
 void kernel_main(struct boot_info* info) {
@@ -40,80 +54,25 @@ void kernel_main(struct boot_info* info) {
         kprintf("VMA registration FAILED!\n");
     }
 
-    kprintf("\nTesting Demand Paging...\n");
-
-    volatile unsigned int* ptr = (unsigned int*)0x40000000;
-
-    if(paging_get_physical_address((unsigned int)ptr) != 0xFFFFFFFF) {
-        kprintf("TEST FAILED: Page already mapped\n");
-    } else {
-        unsigned int value = *ptr;
-
-        if(value == 0) {
-            kprintf("ZERO INITIALIZATION: OK\n");
-        } else {
-            kprintf("ZERO INITIALIZATION: FAILED\n");
-        }
-
-        *ptr = 0x12345678;
-
-        if(*ptr == 0x12345678) {
-            kprintf("WRITE TEST: OK\n");
-        } else {
-            kprintf("WRITE TEST: FAILED\n");
-        }
-
-        if(paging_get_physical_address((unsigned int)ptr) != 0xFFFFFFFF) {
-            kprintf("MAPPING TEST: OK\n");
-        } else {
-            kprintf("MAPPING TEST: FAILED\n");
-        }
-    }
-
-    kprintf("\nTesting VMM Remove Region...\n");
-
-    unsigned int free_before_remove = pmm_get_free_page_count();
-
-    if(vmm_remove_region(0x40000000) == 0) {
-        kprintf("VMA REMOVE: OK\n");
-    } else {
-        kprintf("VMA REMOVE: FAILED\n");
-    }
-
-    unsigned int physical = paging_get_physical_address(0x40000000);
-
-    if(physical == 0xFFFFFFFF) {
-        kprintf("UNMAPPING TEST: OK\n");
-    } else {
-        kprintf("UNMAPPING TEST: FAILED\n");
-    }
-
-    unsigned int free_after_remove = pmm_get_free_page_count();
-
-    if(free_after_remove > free_before_remove) {
-        kprintf("PHYSICAL PAGE RELEASE: OK\n");
-    } else {
-        kprintf("PHYSICAL PAGE RELEASE: FAILED\n");
-    }
-
     pit_init(100);
-    kb_init();
-    
+
+
+    //kb_init();
+    //sti();
     unsigned int before = pmm_get_free_page_count();
-
     unsigned int page = pmm_alloc_page();
-
     unsigned int after_alloc = pmm_get_free_page_count();
-
     pmm_free_page(page);
-
     unsigned int after_free = pmm_get_free_page_count();
 
     kprintf("Before: %u\n", before);
     kprintf("After alloc: %u\n", after_alloc);
     kprintf("After free: %u\n", after_free);
 
-    
+    process_t* process = process_create((unsigned int)test_process);
+    if(process) {
+        process_switch_to(process);
+    }
     
     print_prompt();
 

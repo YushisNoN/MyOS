@@ -4,7 +4,7 @@
 #include "memory/address_space.h"
 #include "memory/pmm.h"
 
-#define KERNEL_STACK_BASE 0xC04010000
+#define KERNEL_STACK_BASE 0xC0401000
 #define KERNEL_STACK_SIZE PAGE_SIZE
 #define KERNEL_STACK_SLOT (2 * PAGE_SIZE)
 

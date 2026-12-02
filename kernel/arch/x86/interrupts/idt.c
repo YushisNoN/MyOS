@@ -288,3 +288,7 @@ void idt_set_entry(unsigned char num, unsigned long base, unsigned short sel, un
     IDT[num].type_attr         = flags;
     IDT[num].offset_higherbits = (base & 0xFFFF0000) >> 16;
 }
+
+void sti() {
+    __asm__ volatile("sti");
+}
