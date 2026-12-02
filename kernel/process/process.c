@@ -1,10 +1,13 @@
 #include "kernel/process/process.h"
+#include "kernel/process/context.h"
 #include "memory/pmm.h"
 #include "memory/paging.h"
 #include "memory/heap.h"
 #include "string.h"
 
+extern void process_start(void);
 
+process_t *current_process = NULL;
 static unsigned int next_pid = 1;
 
 process_t *process_create(unsigned int entry_point) {
@@ -48,8 +51,38 @@ process_t *process_create(unsigned int entry_point) {
         kfree(process);
         return NULL;
     }
+
+    stack = paging_map_temporary(stack_physical);
+    if(!stack) {
+        pmm_free_page(stack_physical);
+        address_space_destroy(&process->address_space);
+        kfree(process);
+        return NULL;
+    }
+
+    unsigned int* stack_frame = (unsigned int*)((unsigned int)stack +  PAGE_SIZE - 40);
+    for(unsigned int i = 0; i < 8; i++) {
+        stack_frame[i] = 0;
+    }
+    stack_frame[8] = (unsigned int)process_start;
+    stack_frame[9] = entry_point;
+    process->saved_kernel_esp = KERNEL_STACK_BASE + PAGE_SIZE - 40;
+
     process->kernel_stack = KERNEL_STACK_BASE;
     process->kernel_stack_top = KERNEL_STACK_BASE + PAGE_SIZE;
-
+    paging_unmap_temporary();
     return process;
+}
+
+static unsigned int boot_saved_esp;
+void process_switch_to(process_t* process) {
+    if(!process) {
+        return;
+    }
+
+    current_process = process;
+    process->state = PROCESS_RUNNING;
+
+    context_switch(&boot_saved_esp, process->saved_kernel_esp, process->address_space.page_directory_physical);
+    
 }

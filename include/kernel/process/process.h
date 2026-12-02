@@ -28,4 +28,7 @@ typedef struct process {
 
 
 process_t *process_create(unsigned int entry_point);
+extern process_t *current_process;
+
+void process_switch_to(process_t *process);
 #endif

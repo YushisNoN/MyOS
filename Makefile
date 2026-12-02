@@ -33,7 +33,8 @@ BOOT_SRC = bootloader/stage1.asm
 ASM_OBJ = \
     $(BUILD_DIR)/bootloader/stub.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o \
-    $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o
+    $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o \
+    $(BUILD_DIR)/kernel/process/context_switch_asm.o
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
