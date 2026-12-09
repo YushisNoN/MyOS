@@ -24,6 +24,7 @@ CFLAGS = -m32 \
          -Iinclude/kernel/gdt \
          -Iinclude/user \
          -Iinclude/kernel/loader \
+         -Iinclude/kernel/syscall \
          -Ikernel \
          -MMD -MP \
          -c
@@ -57,7 +58,7 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/process/process.o \
     $(BUILD_DIR)/kernel/process/scheduler.o \
     $(BUILD_DIR)/kernel/gdt/tss.o \
-    $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall.o \
+    $(BUILD_DIR)/kernel/syscall/syscall.o \
     $(BUILD_DIR)/kernel/loader/elf.o
 
 DEPFILES = $(C_OBJ:.o=.d)

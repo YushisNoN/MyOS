@@ -24,29 +24,6 @@ unsigned short* video_memory = (unsigned short*) 0xB8000;
 struct boot_info boot_info; 
 
 
-void test_process_a(void) {
-    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
-    vga[10] = 0x0F41;
-
-    process_exit();
-}
-
-void test_process_b(void) {
-    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
-    while(1) {
-        vga[10] = 0x0F42;
-        __asm__ volatile("hlt");    
-    }
-}
-void test_process_c(void) {
-    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
-
-    while (1) {
-        vga[10] = 0x0F43; // C
-        __asm__ volatile("hlt");
-    }
-}
-
 void kernel_main(struct boot_info* info) {
     tss_init();
     clear_screen();
@@ -72,14 +49,12 @@ void kernel_main(struct boot_info* info) {
 
     pit_init(100);
     kb_init();
-    //sti();
 
     scheduler_init();
 
     process_t* user_process = process_create_user(_binary_user_elf_start,
         (unsigned int)(_binary_user_elf_end - _binary_user_elf_start));
     process_switch_to(user_process);
-    //print_prompt();
 
     while(1) {
         __asm__("hlt");
