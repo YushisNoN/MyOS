@@ -9,6 +9,7 @@
 #include "memory/paging.h"
 #include "memory/vmm.h"
 #include "kernel/process/process.h"
+#include "kernel/process/scheduler.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -19,18 +20,20 @@ unsigned short* video_memory = (unsigned short*) 0xB8000;
 struct boot_info boot_info; 
 
 
-void test_process(void) {
-    volatile unsigned short* vga = (volatile unsigned short*) 0xB8000;
-    vga[0] = 0x0F50;
-    while(1) {
-        unsigned int ticks = pit_get_ticks();
-        vga[1] = 0x0F00 | ('0' + ((ticks / 100) % 10));
-        vga[2] = 0x0F00 | ('0' + ((ticks / 10) % 10));
-        vga[3] = 0x0F00 | ('0' + (ticks % 10));
-        __asm__ volatile("hlt");
-    }
+void test_process_a(void) {
+    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
+    vga[10] = 0x0F41;
+
+    process_exit();
 }
 
+void test_process_b(void) {
+    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
+    while(1) {
+        vga[10] = 0x0F42;
+        __asm__ volatile("hlt");    
+    }
+}
 
 void kernel_main(struct boot_info* info) {
 
@@ -47,6 +50,7 @@ void kernel_main(struct boot_info* info) {
 
     kprintf("PMM initialized!\n");
     paging_init();
+    kprintf("TEMP PDE: %u\n",((unsigned int*)PAGE_DIRECTORY)[1022]);
     heap_init();
 
     idt_init();
@@ -55,26 +59,21 @@ void kernel_main(struct boot_info* info) {
     }
 
     pit_init(100);
-
-
     kb_init();
-    sti();
-    unsigned int before = pmm_get_free_page_count();
-    unsigned int page = pmm_alloc_page();
-    unsigned int after_alloc = pmm_get_free_page_count();
-    pmm_free_page(page);
-    unsigned int after_free = pmm_get_free_page_count();
+    //sti();
 
-    kprintf("Before: %u\n", before);
-    kprintf("After alloc: %u\n", after_alloc);
-    kprintf("After free: %u\n", after_free);
+    scheduler_init();
 
-    process_t* process = process_create((unsigned int)test_process);
-    if(process) {
-        process_switch_to(process);
-    }
+
+    process_t* process_a = process_create((unsigned int)test_process_a);
+
+    process_t* process_b = process_create((unsigned int)test_process_b);
     
-    print_prompt();
+    scheduler_add(process_a);
+    scheduler_add(process_b);
+
+    process_switch_to(process_a);
+    //print_prompt();
 
     while(1) {
         __asm__("hlt");

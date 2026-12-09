@@ -24,6 +24,8 @@ typedef struct process {
     unsigned int entry_point;
     //tmp
     unsigned int saved_kernel_esp;
+
+    struct process* next;
 } process_t;
 
 
@@ -31,4 +33,5 @@ process_t *process_create(unsigned int entry_point);
 extern process_t *current_process;
 
 void process_switch_to(process_t *process);
+void process_exit(void);
 #endif

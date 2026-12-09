@@ -1,4 +1,5 @@
 #include "kernel/process/process.h"
+#include "kernel/process/scheduler.h"
 #include "kernel/process/context.h"
 #include "memory/pmm.h"
 #include "memory/paging.h"
@@ -93,9 +94,42 @@ void process_switch_to(process_t* process) {
         return;
     }
 
-    current_process = process;
-    process->state = PROCESS_RUNNING;
+    unsigned int* old_esp;
+    if(current_process) {
+        old_esp = &current_process->saved_kernel_esp;
+        if (current_process->state == PROCESS_RUNNING) {
+            current_process->state = PROCESS_READY;
+        }
+    }
+    else {
+        old_esp = &boot_saved_esp;
+    }
 
-    context_switch(&boot_saved_esp, process->saved_kernel_esp, process->address_space.page_directory_physical);
+    process->state = PROCESS_RUNNING;
+    current_process = process;
+
+
+    context_switch(
+        old_esp,
+        process->saved_kernel_esp,
+        process->address_space.page_directory_physical
+    );
     
+}
+
+void process_exit(void) {
+    if(!current_process) {
+        return;
+    }
+
+    current_process->state = PROCESS_TERMINATED;
+
+    process_t* next = scheduler_next();
+    if(next && next != current_process) {
+        process_switch_to(next);
+    }
+
+    while(1) {
+        __asm__ volatile("cli; hlt");
+    }
 }

@@ -2,6 +2,7 @@
 #include "idt.h"
 #include "print.h"
 #include "../../../drivers/keyboard/keyboard.h"
+#include "kernel/process/scheduler.h"
 
 extern void irq0_stub(void);
 
@@ -13,6 +14,8 @@ static unsigned int timer_freq = 0;
 void pit_irq_handler(void) {
     system_ticks++;
     write_port(0x20, 0x20);
+
+    scheduler_tick();
 }
 
 void pit_init(unsigned int frequency) {

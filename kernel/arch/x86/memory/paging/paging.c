@@ -122,7 +122,7 @@ int paging_unmap_page(unsigned int virtual_address) {
     }
     __asm__ volatile("invlpg (%0)" :: "r"(virtual_address): "memory");
 
-    if(entry && pde != 0 && pde != 768) {
+    if(entry && pde != 0 && pde != 768 && pde != ((TEMP_MAPPING_ADDRESS >> 22) & 0x3FF)) {
         unsigned int* page_directory = (unsigned int*)PAGE_DIRECTORY;
         unsigned int table_physical = page_directory[pde] & 0xFFFFF000;
         if(table_physical == 0) {
