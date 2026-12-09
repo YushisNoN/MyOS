@@ -1,11 +1,16 @@
 #include "kernel/process/scheduler.h"
+#include "memory/heap.h"
 #include "structs.h"
 #define SCHEDULER_QUANTUM   5
 
 
 static process_t* process_queue = NULL;
 static process_t* current = NULL;
-
+static process_t* pending_destroy = NULL;
+extern process_t* current_process;
+static unsigned int quantum_counter = 0;
+void process_switch_to(process_t* process);
+extern process_t* pending_destroy;
 
 
 void scheduler_init(void) {
@@ -48,11 +53,18 @@ process_t* scheduler_next(void) {
     return current;
 }
 
-extern process_t* current_process;
-static unsigned int quantum_counter = 0;
-void process_switch_to(process_t* process);
+
 
 void scheduler_tick(void) {
+
+    if(pending_destroy) {
+        process_t* dead = pending_destroy;
+        pending_destroy = NULL;
+        address_space_destroy(&dead->address_space);
+        pmm_free_page(dead->kernel_stack_physical);
+        kfree(dead);
+    }
+
     if(!current_process) {
         return;
     }
@@ -67,4 +79,33 @@ void scheduler_tick(void) {
     if(next && next != current_process) {
         process_switch_to(next);
     }
+}
+
+process_t* scheduler_remove(process_t* process) {
+    if(!process_queue || !process) {
+        return NULL;
+    }
+
+    process_t* prev = process_queue;
+    while(prev->next != process) {
+        prev = prev->next;
+
+        if(prev == process_queue) {
+            return NULL;
+        }
+    }
+
+    process_t* next = process->next;
+    if(next == process) {
+        process_queue = NULL;
+        next = NULL;
+    }
+    else {
+        prev->next = next;
+        if(process_queue) {
+            process_queue = next;
+        }
+    }
+    process->next = NULL;
+    return next;
 }

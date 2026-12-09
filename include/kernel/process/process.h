@@ -20,6 +20,7 @@ typedef struct process {
     process_state_t state;
     address_space_t address_space;
     unsigned int kernel_stack;
+    unsigned int kernel_stack_physical;
     unsigned int kernel_stack_top;
     unsigned int entry_point;
     //tmp

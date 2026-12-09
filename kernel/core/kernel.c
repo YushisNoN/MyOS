@@ -34,6 +34,14 @@ void test_process_b(void) {
         __asm__ volatile("hlt");    
     }
 }
+void test_process_c(void) {
+    volatile unsigned short* vga = (volatile unsigned short*)0xB8000;
+
+    while (1) {
+        vga[10] = 0x0F43; // C
+        __asm__ volatile("hlt");
+    }
+}
 
 void kernel_main(struct boot_info* info) {
 
@@ -68,9 +76,13 @@ void kernel_main(struct boot_info* info) {
     process_t* process_a = process_create((unsigned int)test_process_a);
 
     process_t* process_b = process_create((unsigned int)test_process_b);
+
+    process_t* process_c = process_create((unsigned int)test_process_c);
+
     
     scheduler_add(process_a);
     scheduler_add(process_b);
+    scheduler_add(process_c);
 
     process_switch_to(process_a);
     //print_prompt();

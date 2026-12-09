@@ -9,6 +9,7 @@
 extern void process_start(void);
 
 process_t *current_process = NULL;
+process_t* pending_destroy = NULL;
 static unsigned int next_pid = 1;
 
 process_t *process_create(unsigned int entry_point) {
@@ -35,6 +36,7 @@ process_t *process_create(unsigned int entry_point) {
 
 
     unsigned int stack_physical = pmm_alloc_page();
+    process->kernel_stack_physical = stack_physical;
     if(!stack_physical) {
         address_space_destroy(&process->address_space);
         kfree(process);
@@ -121,11 +123,12 @@ void process_exit(void) {
     if(!current_process) {
         return;
     }
+    process_t* terminated = current_process;
+    terminated->state = PROCESS_TERMINATED;
 
-    current_process->state = PROCESS_TERMINATED;
-
-    process_t* next = scheduler_next();
-    if(next && next != current_process) {
+    process_t* next = scheduler_remove(terminated);
+    pending_destroy = terminated;
+    if(next) {
         process_switch_to(next);
     }
 
