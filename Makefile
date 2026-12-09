@@ -21,6 +21,9 @@ CFLAGS = -m32 \
          -Iinclude/kernel/boot \
          -Iinclude/kernel/memory \
          -Iinclude/kernel/process \
+         -Iinclude/kernel/gdt \
+         -Iinclude/user \
+         -Iinclude/kernel/loader \
          -Ikernel \
          -MMD -MP \
          -c
@@ -35,7 +38,9 @@ ASM_OBJ = \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/idt_asm.o \
     $(BUILD_DIR)/kernel/arch/x86/timer/irq0_stub.asm.o \
     $(BUILD_DIR)/kernel/process/context_switch_asm.o \
-    $(BUILD_DIR)/kernel/process/process_start_asm.o
+    $(BUILD_DIR)/kernel/process/process_start_asm.o \
+    $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall_asm.o \
+    $(BUILD_DIR)/user/user_elf.o \
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
@@ -51,6 +56,9 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/arch/x86/memory/address_space.o \
     $(BUILD_DIR)/kernel/process/process.o \
     $(BUILD_DIR)/kernel/process/scheduler.o \
+    $(BUILD_DIR)/kernel/gdt/tss.o \
+    $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall.o \
+    $(BUILD_DIR)/kernel/loader/elf.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 
@@ -58,10 +66,14 @@ BOOT_BIN = $(BUILD_DIR)/boot.bin
 STAGE2_BIN = $(BUILD_DIR)/stage2.bin
 KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel.bin
+USER_ELF = $(BUILD_DIR)/user.elf
+USER_OBJ = $(BUILD_DIR)/user/init.o
 KERNEL_SECTORS = $(BUILD_DIR)/kernel_sectors.inc
 DISK_IMG = $(BUILD_DIR)/disk.img
 
-.PHONY: all run clean FORCE
+USER_ELF_OBJ = $(BUILD_DIR)/user/user_elf.o
+
+.PHONY: all run clean user FORCE
 all: $(DISK_IMG)
 
 FORCE:
@@ -99,6 +111,16 @@ $(BUILD_DIR)/kernel/process/context_switch_asm.o: kernel/process/context_switch.
 $(BUILD_DIR)/kernel/process/process_start_asm.o: kernel/process/process_start.asm
 	mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
+
+$(USER_ELF_OBJ): $(USER_ELF)
+	mkdir -p $(@D)
+	cd $(BUILD_DIR) && ld -m elf_i386 -r -b binary user.elf -o user/user_elf.o
+
+$(BUILD_DIR)/kernel/arch/x86/interrupts/syscall_asm.o: kernel/arch/x86/interrupts/syscall_asm.asm
+	mkdir -p $(@D)
+	$(ASM) -f elf32 $< -o $@
+
+
 
 # C sources
 
@@ -143,3 +165,19 @@ clean:
 	rm -rf $(BUILD_DIR)
 
 -include $(DEPFILES)
+
+# User program
+
+$(USER_OBJ): user/init.c
+	mkdir -p $(@D)
+	$(CC) -m32 -ffreestanding -fno-pie \
+	      -fno-stack-protector -fno-builtin \
+	      -Wall -Wextra -c $< -o $@
+
+$(USER_ELF): $(USER_OBJ) linker/user.ld
+	mkdir -p $(@D)
+	$(LD) -m elf_i386 -T linker/user.ld -o $@ $(USER_OBJ)
+
+
+
+user: $(USER_ELF)

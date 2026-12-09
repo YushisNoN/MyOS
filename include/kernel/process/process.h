@@ -8,6 +8,10 @@
 #define KERNEL_STACK_SIZE PAGE_SIZE
 #define KERNEL_STACK_SLOT (2 * PAGE_SIZE)
 
+#define USER_CODE_BASE    0x00400000
+#define USER_STACK_BASE   0xBFFFF000
+#define USER_STACK_TOP    0xC0000000
+
 typedef enum {
     PROCESS_READY,      // 0
     PROCESS_RUNNING,    // 1
@@ -15,19 +19,39 @@ typedef enum {
     PROCESS_TERMINATED  // 3
 } process_state_t;
 
+typedef enum {
+    PROCESS_KERNEL,
+    PROCESS_USER
+} process_type_t;
+
+typedef struct process_page {
+    unsigned int virtual_address;
+    unsigned int physical_address;
+    struct process_page* next;
+} process_page_t;
+
 typedef struct process {
     unsigned int pid;
     process_state_t state;
+    process_type_t type;
+
     address_space_t address_space;
+    process_page_t* user_pages;
+    
+    
     unsigned int kernel_stack;
     unsigned int kernel_stack_physical;
+    unsigned int user_stack_physical;
     unsigned int kernel_stack_top;
     unsigned int entry_point;
     //tmp
     unsigned int saved_kernel_esp;
 
+    
+
     struct process* next;
 } process_t;
+
 
 
 process_t *process_create(unsigned int entry_point);
@@ -35,4 +59,12 @@ extern process_t *current_process;
 
 void process_switch_to(process_t *process);
 void process_exit(void);
+process_t* process_create_user(const unsigned char* program, unsigned int size);
+
+int process_allocate_user_page(process_t* process, unsigned int virtual_address, unsigned int flags);
+unsigned int process_get_user_page(process_t* process, unsigned int virtual_address);
+int process_copy_to_user(process_t* process, unsigned int destination, const void* source, unsigned int size);
+int process_zero_user(process_t* process, unsigned int destination, unsigned int size);
+void process_free_user_pages(process_t* process);
+
 #endif

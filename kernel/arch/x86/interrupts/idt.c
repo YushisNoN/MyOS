@@ -5,7 +5,7 @@
 #include "memory/vmm.h"
 
 extern void page_fault_stub(void);
-
+extern void syscall_stub(void);
 
 
 struct IDT_ENTRY {
@@ -135,12 +135,10 @@ void idt_init(void) {
     // Page fault init
 
     idt_set_entry(14, (unsigned long)page_fault_stub, 0x08, 0x8E);
+    idt_set_entry(0x80, (unsigned long)syscall_stub, 0x08, 0xEE);
 
 
     load_idt(idt_ptr);
-    
-    
-
     kprintf("IDT init\n");
 }
 

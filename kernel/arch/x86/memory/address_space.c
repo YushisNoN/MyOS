@@ -220,3 +220,52 @@ int address_space_destroy(address_space_t* address_space) {
     address_space->page_directory_physical = 0;
     return 0;
 }
+
+int address_space_update_page_flags(address_space_t* address_space, unsigned int virtual_address, unsigned int flags) {
+    if (!address_space ||(virtual_address & (PAGE_SIZE - 1))) {
+        return -1;
+    }
+
+    unsigned int pde = (virtual_address >> 22) & 0x3FF;
+    unsigned int pte = (virtual_address >> 12) & 0x3FF;
+
+    unsigned int* page_directory = (unsigned int*)paging_map_temporary(address_space->page_directory_physical);
+
+    if (!page_directory) {
+        return -1;
+    }
+
+    unsigned int pde_entry = page_directory[pde];
+
+    paging_unmap_temporary();
+
+    if (!(pde_entry & PAGE_PRESENT)) {
+        return -1;
+    }
+
+    unsigned int page_table_physical = pde_entry & 0xFFFFF000;
+
+    unsigned int* page_table = (unsigned int*)paging_map_temporary(page_table_physical);
+
+    if (!page_table) {
+        return -1;
+    }
+
+    if (!(page_table[pte] & PAGE_PRESENT)) {
+        paging_unmap_temporary();
+        return -1;
+    }
+
+    page_table[pte] |= flags | PAGE_USER;
+
+    paging_unmap_temporary();
+
+    unsigned int current_cr3;
+    __asm__ volatile("mov %%cr3, %0": "=r"(current_cr3));
+
+    if (current_cr3 == address_space->page_directory_physical) {
+        __asm__ volatile("invlpg (%0)":: "r"(virtual_address): "memory");
+    }
+
+    return 0;
+}

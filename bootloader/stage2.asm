@@ -173,9 +173,12 @@ disk_address_packet:
 
 align 8
 gdt_start:
-    dq 0x0000000000000000
-    dq 0x00CF9A000000FFFF
-    dq 0x00CF92000000FFFF
+    dq 0x0000000000000000   ; null
+    dq 0x00CF9A000000FFFF   ; kernel code, r0
+    dq 0x00CF92000000FFFF   ; kernel data, r0
+    dq 0x00CFFA000000FFFF   ; user code r3
+    dq 0x00CFF2000000FFFF   ; user data r3
+    dq 0                    ; TSSD
 
 gdt_end:
 

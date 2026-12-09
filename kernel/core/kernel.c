@@ -10,10 +10,14 @@
 #include "memory/vmm.h"
 #include "kernel/process/process.h"
 #include "kernel/process/scheduler.h"
+#include "kernel/gdt/tss.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
 extern unsigned char _kernel_end[];
+
+extern unsigned char _binary_user_elf_start[];
+extern unsigned char _binary_user_elf_end[];
 
 int cursor_offset = 0;
 unsigned short* video_memory = (unsigned short*) 0xB8000;
@@ -44,7 +48,7 @@ void test_process_c(void) {
 }
 
 void kernel_main(struct boot_info* info) {
-
+    tss_init();
     clear_screen();
     enable_cursor(14, 15);
     kprintf("Hello from Kernel!\n");
@@ -72,19 +76,9 @@ void kernel_main(struct boot_info* info) {
 
     scheduler_init();
 
-
-    process_t* process_a = process_create((unsigned int)test_process_a);
-
-    process_t* process_b = process_create((unsigned int)test_process_b);
-
-    process_t* process_c = process_create((unsigned int)test_process_c);
-
-    
-    scheduler_add(process_a);
-    scheduler_add(process_b);
-    scheduler_add(process_c);
-
-    process_switch_to(process_a);
+    process_t* user_process = process_create_user(_binary_user_elf_start,
+        (unsigned int)(_binary_user_elf_end - _binary_user_elf_start));
+    process_switch_to(user_process);
     //print_prompt();
 
     while(1) {

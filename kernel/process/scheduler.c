@@ -60,8 +60,12 @@ void scheduler_tick(void) {
     if(pending_destroy) {
         process_t* dead = pending_destroy;
         pending_destroy = NULL;
+
         address_space_destroy(&dead->address_space);
+        process_free_user_pages(dead);
         pmm_free_page(dead->kernel_stack_physical);
+        pmm_free_page(dead->user_stack_physical);
+
         kfree(dead);
     }
 
