@@ -187,3 +187,24 @@ $(USER_ELF): $(USER_OBJ) linker/user.ld
 	$(LD) -m elf_i386 -T linker/user.ld -o $@ $(USER_OBJ)
 
 user: $(USER_ELF)
+
+
+# Host filesystem tests
+
+HOST_CC = gcc
+HOST_CFLAGS = -std=c11 -Wall -Wextra \
+              -Iinclude \
+              -Iinclude/kernel \
+              -Iinclude/kernel/utils
+
+FS_TEST = $(BUILD_DIR)/host/fs_test
+
+$(FS_TEST): tests/host/fs_test.c \
+            kernel/fs/vfs/vfs.c \
+            kernel/fs/ramfs/ramfs.c
+	mkdir -p $(@D)
+	$(HOST_CC) $(HOST_CFLAGS) $^ -o $@
+
+.PHONY: test
+test: $(FS_TEST)
+	./$(FS_TEST)

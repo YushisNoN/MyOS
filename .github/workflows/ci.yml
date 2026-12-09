@@ -19,3 +19,6 @@ jobs:
 
       - name: Build MyOS
         run: make clean && make all
+
+      - name: Run filesystem tests
+        run: make test

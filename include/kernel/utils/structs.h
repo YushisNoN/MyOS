@@ -11,5 +11,8 @@ typedef signed int          int32_t;
 typedef unsigned int        _size_t;
 
 
+#ifndef NULL
 #define NULL ((void*)0)
+#endif
+
 #endif
