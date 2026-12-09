@@ -23,6 +23,10 @@ struct vfs_operations {
         const void* buffer,
         unsigned int size
     );
+    vfs_node_t* (*lookup)(
+        vfs_node_t* directory,
+        const char* name
+    );
 };
 
 struct vfs_node {
@@ -39,7 +43,6 @@ int vfs_read(vfs_node_t* node, unsigned int offset, void* buffer, unsigned int s
 
 int vfs_write(vfs_node_t* node, unsigned int offset, const void* buffer, unsigned int size);
 
-vfs_node_t* (*lookup) (vfs_node_t* directory, const char* name);
 vfs_node_t* vfs_lookup(vfs_node_t* directory, const char* name);
 vfs_node_t* vfs_lookup_path(vfs_node_t* root, const char* path);
 

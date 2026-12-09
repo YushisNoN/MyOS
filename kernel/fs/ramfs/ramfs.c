@@ -119,6 +119,7 @@ static int ramfs_write(vfs_node_t* node, unsigned int offset, const void* buffer
 
     return (int)size;
 }
+static vfs_node_t* ramfs_lookup_operation(vfs_node_t* directory, const char* name);
 
 static vfs_operations_t ramfs_operations = {
     .read = ramfs_read,

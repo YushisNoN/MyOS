@@ -1,4 +1,5 @@
 #include "kernel/fs/vfs.h"
+#include "structs.h"
 
 #define VFS_PATH_COMPONENT_MAX      128
 
