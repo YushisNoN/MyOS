@@ -173,6 +173,7 @@ $(USER_OBJ): user/init.c
 	mkdir -p $(@D)
 	$(CC) -m32 -ffreestanding -fno-pie \
 	      -fno-stack-protector -fno-builtin \
+          -Iuser/include \
 	      -Wall -Wextra -c $< -o $@
 
 $(USER_ELF): $(USER_OBJ) linker/user.ld

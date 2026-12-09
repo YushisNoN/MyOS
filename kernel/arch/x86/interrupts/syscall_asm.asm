@@ -32,9 +32,10 @@ syscall_stub:
 
     cld
 
-    push    dword   [esp + 44]
+    push    dword   [esp + 32]
+    push    dword   [esp + 48]
     call    syscall_handler
-    add     esp,    4
+    add     esp,    8
 
     pop     eax
     mov     gs,     ax
