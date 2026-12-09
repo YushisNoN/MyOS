@@ -68,7 +68,10 @@ STAGE2_BIN = $(BUILD_DIR)/stage2.bin
 KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel.bin
 USER_ELF = $(BUILD_DIR)/user.elf
-USER_OBJ = $(BUILD_DIR)/user/init.o
+USER_OBJ = \
+    $(BUILD_DIR)/user/init.o \
+    $(BUILD_DIR)/user/shell.o \
+    $(BUILD_DIR)/user/commands.o
 KERNEL_SECTORS = $(BUILD_DIR)/kernel_sectors.inc
 DISK_IMG = $(BUILD_DIR)/disk.img
 
@@ -169,17 +172,15 @@ clean:
 
 # User program
 
-$(USER_OBJ): user/init.c
+$(BUILD_DIR)/user/%.o: user/%.c
 	mkdir -p $(@D)
 	$(CC) -m32 -ffreestanding -fno-pie \
 	      -fno-stack-protector -fno-builtin \
-          -Iuser/include \
+	      -Iuser/include \
 	      -Wall -Wextra -c $< -o $@
 
 $(USER_ELF): $(USER_OBJ) linker/user.ld
 	mkdir -p $(@D)
 	$(LD) -m elf_i386 -T linker/user.ld -o $@ $(USER_OBJ)
-
-
 
 user: $(USER_ELF)

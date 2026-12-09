@@ -3,6 +3,7 @@
 #include "drivers/keyboard/keyboard.h"
 #include "kernel/process/scheduler.h"
 #include "print.h"
+#include "kernel/pit.h"
 
 static process_t* keyboard_waiting_process = NULL;
 
@@ -26,6 +27,16 @@ unsigned int syscall_handler(unsigned int syscall_number, unsigned int arg1) {
 
             return keyboard_buffer_pop();
 
+        case SYS_CLEAR:
+            clear_screen();
+            return 0;
+
+        case SYS_UPTIME:
+            unsigned int freq = get_freq();
+            if (freq == 0) {
+                return 0;
+            }
+            return pit_get_ticks() / freq;
         default:
             return -1;
     }

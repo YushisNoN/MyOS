@@ -262,33 +262,10 @@ void keyboard_handler_main(void) {
         else {
             char ascii = shift_pressed ? shift_keyboard_map[scancode]  : keyboard_map[scancode];
             if (ascii != 0) {
-                if ((current_process && current_process->type == PROCESS_USER) || syscall_reader_waiting()) {
-                    keyboard_buffer_push(ascii);
-                    syscall_wake_reader();
-                    write_port(0x20, 0x20);
-                    return;
-                }
                 keyboard_buffer_push(ascii);
                 syscall_wake_reader();
-                if(ascii == '\n') {
-                    putchar('\n');
-                    cmd_buffer[cmd_index] = '\0';
-                    execute_command(cmd_buffer);
-                    save_history();
-                    print_prompt();
-                }
-                else if(ascii == '\b') {
-                    if(cmd_index > 0) {
-                        cmd_index--;
-                        putchar('\b');
-                    }
-                }
-                else {
-                    if(cmd_index < CMD_BUFFER_SIZE - 1) {
-                        cmd_buffer[cmd_index++] = ascii;
-                        putchar(ascii);
-                    }
-                }
+                write_port(0x20, 0x20);
+                return;
             }
         }
     }
