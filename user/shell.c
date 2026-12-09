@@ -22,6 +22,9 @@ void shell_execute(const char* cmd) {
     else if (string_equal(cmd, "version")) {
         command_version();
     }
+    else if(string_equal(cmd, "exit")) {
+        command_exit();
+    }
     else {
         user_print("Unknown command: ");
         user_print(cmd);

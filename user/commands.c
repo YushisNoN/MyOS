@@ -1,7 +1,7 @@
 #include "include/commands.h"
 #include "include/syscall.h"
 
-static int string_equal(const char* a, const char* b) {
+int string_equal(const char* a, const char* b) {
     while (*a && *b) {
         if (*a != *b) {
             return 0;
@@ -20,6 +20,7 @@ void command_help(void) {
     user_print("clear   - clear screen\n");
     user_print("uptime  - show uptime\n");
     user_print("version - show version\n");
+    user_print("exit    - finished user main process\n");
 }
 
 void command_about(void) {
@@ -58,4 +59,8 @@ void command_uptime(void) {
 
 void command_version(void) {
     user_print("MyOS v0.1\n");
+}
+
+void command_exit(void) {
+    user_exit();
 }

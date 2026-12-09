@@ -186,12 +186,15 @@ void process_exit(void) {
     process_t* terminated = current_process;
     terminated->state = PROCESS_TERMINATED;
 
-    process_t* next = scheduler_remove(terminated);
-    pending_destroy = terminated;
+    scheduler_remove(terminated);
+    scheduler_defer_destroy(terminated);
+
+    process_t* next = scheduler_next();
+
     if(next) {
         process_switch_to(next);
     }
-
+    
     while(1) {
         __asm__ volatile("cli; hlt");
     }

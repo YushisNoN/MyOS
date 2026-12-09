@@ -159,3 +159,7 @@ void scheduler_unblock(process_t *process) {
 void scheduler_set_idle(process_t* process) {
     idle_process = process;
 }
+
+void scheduler_defer_destroy(process_t* process) {
+    pending_destroy = process;
+}
