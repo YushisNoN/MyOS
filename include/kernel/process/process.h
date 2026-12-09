@@ -66,5 +66,6 @@ unsigned int process_get_user_page(process_t* process, unsigned int virtual_addr
 int process_copy_to_user(process_t* process, unsigned int destination, const void* source, unsigned int size);
 int process_zero_user(process_t* process, unsigned int destination, unsigned int size);
 void process_free_user_pages(process_t* process);
+process_t* process_create_idle(void);
 
 #endif

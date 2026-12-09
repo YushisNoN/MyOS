@@ -10,4 +10,9 @@ process_t* scheduler_next(void);
 void scheduler_tick(void);
 process_t* scheduler_remove(process_t* process);
 
+
+void scheduler_block_current(void);
+void scheduler_unblock(process_t* process);
+void scheduler_set_idle(process_t* process);
+
 #endif

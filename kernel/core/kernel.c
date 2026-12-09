@@ -51,6 +51,8 @@ void kernel_main(struct boot_info* info) {
     kb_init();
 
     scheduler_init();
+    process_t* idle = process_create_idle();
+    scheduler_set_idle(idle);
 
     process_t* user_process = process_create_user(_binary_user_elf_start,
         (unsigned int)(_binary_user_elf_end - _binary_user_elf_start));

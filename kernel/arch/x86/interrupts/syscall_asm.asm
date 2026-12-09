@@ -36,6 +36,7 @@ syscall_stub:
     push    dword   [esp + 48]
     call    syscall_handler
     add     esp,    8
+    mov     [esp + 44],     eax
 
     pop     eax
     mov     gs,     ax

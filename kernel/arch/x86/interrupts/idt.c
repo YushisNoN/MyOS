@@ -3,6 +3,8 @@
 #include "print.h"
 #include "shell.h"
 #include "memory/vmm.h"
+#include "kernel/syscall/syscall.h"
+#include "kernel/process/process.h"
 
 extern void page_fault_stub(void);
 extern void syscall_stub(void);
@@ -15,6 +17,33 @@ struct IDT_ENTRY {
     unsigned char type_attr;
     unsigned short int offset_higherbits;
 };
+
+#define KEYBOARD_BUFFER_SIZE    128
+static volatile char keyboard_buffer[KEYBOARD_BUFFER_SIZE];
+static volatile unsigned int keyboard_head = 0;
+static volatile unsigned int keyboard_tail = 0;
+
+void keyboard_buffer_push(char c) {
+    unsigned int next =
+        (keyboard_head + 1) % KEYBOARD_BUFFER_SIZE;
+
+    if (next != keyboard_tail) {
+        keyboard_buffer[keyboard_head] = c;
+        keyboard_head = next;
+    }
+}
+
+int keyboard_buffer_pop(void) {
+    if (keyboard_tail == keyboard_head) {
+        return -1;
+    }
+
+    char c = keyboard_buffer[keyboard_tail];
+    keyboard_tail =
+        (keyboard_tail + 1) % KEYBOARD_BUFFER_SIZE;
+
+    return (unsigned char)c;
+}
 
 unsigned char keyboard_map[128] =
 {
@@ -233,6 +262,14 @@ void keyboard_handler_main(void) {
         else {
             char ascii = shift_pressed ? shift_keyboard_map[scancode]  : keyboard_map[scancode];
             if (ascii != 0) {
+                if ((current_process && current_process->type == PROCESS_USER) || syscall_reader_waiting()) {
+                    keyboard_buffer_push(ascii);
+                    syscall_wake_reader();
+                    write_port(0x20, 0x20);
+                    return;
+                }
+                keyboard_buffer_push(ascii);
+                syscall_wake_reader();
                 if(ascii == '\n') {
                     putchar('\n');
                     cmd_buffer[cmd_index] = '\0';

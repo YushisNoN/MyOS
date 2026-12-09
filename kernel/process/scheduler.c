@@ -11,12 +11,15 @@ extern process_t* current_process;
 static unsigned int quantum_counter = 0;
 void process_switch_to(process_t* process);
 extern process_t* pending_destroy;
+static process_t* idle_process = NULL;
 
 
 void scheduler_init(void) {
     process_queue = NULL;
     current_process = NULL;
 }
+
+
 
 void scheduler_add(process_t* process) {
     if(!process) {
@@ -39,21 +42,37 @@ void scheduler_add(process_t* process) {
 }
 
 process_t* scheduler_next(void) {
-    if(!process_queue) {
-        return NULL;
+    if (!process_queue) {
+        return idle_process;
     }
 
-    if(!current_process) {
-        current = process_queue;
-    }
-    else {
-        current = current_process->next;
+    process_t* start = process_queue;
+
+    if (current_process && current_process != idle_process) {
+        process_t* p = process_queue;
+
+        do {
+            if (p == current_process) {
+                start = p->next;
+                break;
+            }
+
+            p = p->next;
+        } while (p != process_queue);
     }
 
-    return current;
+    process_t* candidate = start;
+
+    do {
+        if (candidate->state == PROCESS_READY || candidate->state == PROCESS_RUNNING) {
+            return candidate;
+        }
+
+        candidate = candidate->next;
+    } while (candidate != start);
+
+    return idle_process;
 }
-
-
 
 void scheduler_tick(void) {
 
@@ -112,4 +131,31 @@ process_t* scheduler_remove(process_t* process) {
     }
     process->next = NULL;
     return next;
+}
+
+void scheduler_block_current(void) {
+    if(!current_process) {
+        return;
+    }
+
+    current_process->state = PROCESS_BLOCKED;
+    process_t* next = scheduler_next();
+
+    if(next) {
+        process_switch_to(next);
+    }
+}
+
+void scheduler_unblock(process_t *process) {
+    if(!process) {
+        return;
+    }
+
+    if(process->state == PROCESS_BLOCKED) {
+        process->state = PROCESS_READY;
+    }
+}
+
+void scheduler_set_idle(process_t* process) {
+    idle_process = process;
 }

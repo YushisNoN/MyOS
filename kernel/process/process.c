@@ -17,6 +17,12 @@ process_t *current_process = NULL;
 process_t* pending_destroy = NULL;
 static unsigned int next_pid = 1;
 
+static void idle_main(void) {
+    while(1) {
+        __asm__ volatile("sti; hlt");
+    }
+}
+
 process_t *process_create(unsigned int entry_point) {
     process_t *process = kmalloc(sizeof(process_t));
     if (!process) {
@@ -130,6 +136,17 @@ process_t *process_create(unsigned int entry_point) {
     process->saved_kernel_esp = process->kernel_stack + PAGE_SIZE - 52;
 
     paging_unmap_temporary();
+    return process;
+}
+
+process_t* process_create_idle(void) {
+    process_t* process = process_create((unsigned int)idle_main);
+
+    if (!process) {
+        return NULL;
+    }
+
+    process->type = PROCESS_KERNEL;
     return process;
 }
 
@@ -396,3 +413,4 @@ void process_free_user_pages(process_t* process) {
 
     process->user_pages = NULL;
 }
+

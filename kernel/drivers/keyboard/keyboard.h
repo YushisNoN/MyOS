@@ -11,3 +11,5 @@ extern void load_idt(unsigned long *idt_ptr);
 
 extern unsigned char keyboard_map[128];
 extern unsigned char shift_keyboard_map[128];
+void keyboard_buffer_push(char c);
+int keyboard_buffer_pop(void);
