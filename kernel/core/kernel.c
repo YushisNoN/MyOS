@@ -12,6 +12,7 @@
 #include "kernel/process/scheduler.h"
 #include "kernel/gdt/tss.h"
 #include "kernel/core/module.h"
+#include "kernel/core/symbols.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -54,6 +55,12 @@ void kernel_main(struct boot_info* info) {
     pit_init(100);
     kb_init();
 
+    symbols_init();
+
+    symbol_register("kprintf", (unsigned int)kprintf);
+    symbol_register("kmalloc", (unsigned int)kmalloc);
+    symbol_register("kfree", (unsigned int)kfree);
+
     module_register(&demo_module);
 
     kprintf("\n=== MODULE TEST ===\n");
@@ -66,6 +73,10 @@ void kernel_main(struct boot_info* info) {
 
     kprintf("Reloading: %d\n", module_load("demo"));
     module_list();
+
+    kprintf("kprintf: %u\n", symbol_find("kprintf"));
+    kprintf("kmalloc: %u\n", symbol_find("kmalloc"));
+    kprintf("kfree:   %u\n", symbol_find("kfree"));
 
     scheduler_init();
     process_t* idle = process_create_idle();
