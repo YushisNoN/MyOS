@@ -1,6 +1,9 @@
 #include "kernel/core/module.h"
 #include "memory/heap.h"
 #include "print.h"
+#include "kernel/fs/vfs.h"
+#include "kernel/fs/ramfs.h"
+
 
 static kernel_module_t* modules[MODULE_MAX_COUNT];
 static loaded_module_t* loaded_modules[MODULE_MAX_COUNT];
@@ -197,4 +200,30 @@ void module_list(void) {
     }
 
     kprintf("Total: %u\n", module_count);
+}
+
+int module_load_file(const char* name, uint32_t version, const char* path) {
+    if (!name || !path)
+        return -1;
+
+    vfs_node_t* file = vfs_lookup_path(ramfs_root(), path);
+
+    if (!file || file->type != VFS_NODE_FILE || file->size == 0)
+        return -1;
+
+    void* buffer = kmalloc(file->size);
+    if (!buffer)
+        return -1;
+
+    int bytes_read = vfs_read(file, 0, buffer, file->size);
+
+    if (bytes_read < 0 || (unsigned int)bytes_read != file->size) {
+        kfree(buffer);
+        return -1;
+    }
+
+    int result = module_load_elf(name, version, buffer, file->size);
+
+    kfree(buffer);
+    return result;
 }

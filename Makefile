@@ -40,7 +40,8 @@ ASM_OBJ = \
     $(BUILD_DIR)/kernel/process/context_switch_asm.o \
     $(BUILD_DIR)/kernel/process/process_start_asm.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall_asm.o \
-    $(BUILD_DIR)/user/user_elf.o
+    $(BUILD_DIR)/user/user_elf.o \
+    $(BUILD_DIR)/kernel/core/modules/demo_ko.o
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
@@ -73,6 +74,9 @@ STAGE2_BIN = $(BUILD_DIR)/stage2.bin
 KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel.bin
 USER_ELF = $(BUILD_DIR)/user.elf
+
+MODULE_ELF = $(BUILD_DIR)/demo.ko
+MODULE_OBJ = $(BUILD_DIR)/kernel/core/modules/demo_ko.o
 
 USER_OBJ = \
     $(BUILD_DIR)/user/init.o \
@@ -207,3 +211,15 @@ $(FS_TEST): tests/host/fs_test.c \
 
 test: $(FS_TEST)
 	./$(FS_TEST)
+
+
+# Dynamic kernel module
+
+$(MODULE_ELF): kernel/core/modules/demo_dynamic.c
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(MODULE_OBJ): $(MODULE_ELF)
+	mkdir -p $(@D)
+	cd $(BUILD_DIR) && $(LD) -m elf_i386 -r -b binary demo.ko -o kernel/core/modules/demo_ko.o
+

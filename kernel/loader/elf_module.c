@@ -3,17 +3,15 @@
 #include "memory/heap.h"
 #include "kernel/core/symbols.h"
 
-#define ELF_SHN_ABS 0xFFF1
+#define ELF_SHN_ABS             0xFFF1
 
 #define ELF_ST_BIND(info) ((info) >> 4)
 
-static int range_valid(unsigned int offset, unsigned int size,
-                       unsigned int file_size) {
+static int range_valid(unsigned int offset, unsigned int size, unsigned int file_size) {
     return offset <= file_size && size <= file_size - offset;
 }
 
-static int align_up_checked(unsigned int value, unsigned int alignment,
-                            unsigned int* result) {
+static int align_up_checked(unsigned int value, unsigned int alignment, unsigned int* result) {
     if (alignment <= 1) {
         *result = value;
         return 1;
@@ -32,36 +30,25 @@ static int align_up_checked(unsigned int value, unsigned int alignment,
 }
 
 static int get_section(
-    const void* file,
-    unsigned int file_size,
-    const elf32_header_t* header,
-    unsigned int index,
-    elf32_section_header_t* out
-) {
+    const void* file, unsigned int file_size,
+    const elf32_header_t* header, unsigned int index, elf32_section_header_t* out) {
     if (!file || !header || !out || index >= header->shnum)
         return 0;
 
-    unsigned int offset =
-        header->shoff + index * header->shentsize;
+    unsigned int offset = header->shoff + index * header->shentsize;
 
     if (!range_valid(offset, sizeof(*out), file_size))
         return 0;
 
-    *out = *(const elf32_section_header_t*)
-        ((const unsigned char*)file + offset);
+    *out = *(const elf32_section_header_t*)((const unsigned char*)file + offset);
 
-    if (out->type != ELF_SHT_NOBITS &&
-        !range_valid(out->offset, out->size, file_size))
+    if (out->type != ELF_SHT_NOBITS &&!range_valid(out->offset, out->size, file_size))
         return 0;
 
     return 1;
 }
 
-static const char* get_string(
-    const char* strings,
-    unsigned int size,
-    unsigned int index
-) {
+static const char* get_string(const char* strings, unsigned int size, unsigned int index) {
     if (!strings || index >= size)
         return 0;
 
@@ -74,13 +61,10 @@ static const char* get_string(
 }
 
 static unsigned int resolve_symbol(
-    const elf32_symbol_t* symbol,
-    const char* strings,
-    unsigned int string_size,
-    const elf_loaded_section_t* sections,
-    unsigned int section_count,
-    int* valid
-) {
+    const elf32_symbol_t* symbol, const char* strings, unsigned int string_size,
+    const elf_loaded_section_t* sections, unsigned int section_count, int* valid) 
+    {
+
     *valid = 1;
 
     if (symbol->section_index == ELF_SHN_ABS)

@@ -68,4 +68,6 @@ int process_zero_user(process_t* process, unsigned int destination, unsigned int
 void process_free_user_pages(process_t* process);
 process_t* process_create_idle(void);
 
+int process_copy_from_user(process_t* process, void* destination, unsigned int source, unsigned int size);
+
 #endif

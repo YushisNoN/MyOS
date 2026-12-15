@@ -38,4 +38,8 @@ int module_unload(const char* name);
 kernel_module_t* module_find(const char* name);
 void module_list(void);
 
+
+int module_load_file(const char* name, uint32_t version, const char* path);
+
+
 #endif

@@ -24,7 +24,7 @@ vfs_node_t* vfs_lookup(vfs_node_t* directory, const char* name) {
         return NULL;
     }
 
-    if(directory->type != VFS_NODE_DIRECTORY) {
+    if(directory->type != VFS_NODE_DIRECTORY) { 
         return NULL;
     }
 
