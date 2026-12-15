@@ -212,14 +212,16 @@ $(FS_TEST): tests/host/fs_test.c \
 test: $(FS_TEST)
 	./$(FS_TEST)
 
-
 # Dynamic kernel module
 
 $(MODULE_ELF): kernel/core/modules/demo_dynamic.c
 	mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) \
+	      -mno-sse -mno-mmx -msoft-float \
+	      -fno-asynchronous-unwind-tables \
+	      -fno-unwind-tables \
+	      -c $< -o $@
 
 $(MODULE_OBJ): $(MODULE_ELF)
 	mkdir -p $(@D)
 	cd $(BUILD_DIR) && $(LD) -m elf_i386 -r -b binary demo.ko -o kernel/core/modules/demo_ko.o
-

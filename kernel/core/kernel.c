@@ -81,37 +81,27 @@ void kernel_main(struct boot_info* info) {
         }
     }
 
-    if (ramfs_init() != 0) {
-        kprintf("RAMFS init failed\n");
-        return;
-    }
-
-    if (install_builtin_modules() != 0) {
-        kprintf("Module installation failed\n");
-        return;
-    }
-
-    pit_init(100);
-    kb_init();
-
     symbols_init();
 
     symbol_register("kprintf", (unsigned int)kprintf);
     symbol_register("kmalloc", (unsigned int)kmalloc);
     symbol_register("kfree", (unsigned int)kfree);
 
-    module_register(&demo_module);
+    if (install_builtin_modules() != 0) {
+        kprintf("Module installation failed\n");
+        return;
+    }
+    kprintf("Loading ELF: %d\n", module_load_file("demo_elf", 1, "/modules/demo.ko"));
 
-    kprintf("\n=== MODULE TEST ===\n");
-    module_list();
-    kprintf("Loading: %d\n", module_load("demo"));
-    module_list();
-
-    kprintf("Unloading: %d\n", module_unload("demo"));
     module_list();
 
-    kprintf("Reloading: %d\n", module_load("demo"));
+    kprintf("Unloading ELF: %d\n",
+            module_unload("demo_elf"));
+
     module_list();
+
+    pit_init(100);
+    kb_init();
 
     kprintf("kprintf: %u\n", symbol_find("kprintf"));
     kprintf("kmalloc: %u\n", symbol_find("kmalloc"));

@@ -203,26 +203,45 @@ void module_list(void) {
 }
 
 int module_load_file(const char* name, uint32_t version, const char* path) {
-    if (!name || !path)
+    if (!name || !path) {
+        kprintf("[ELF] Invalid arguments\n");
         return -1;
+    }
 
-    vfs_node_t* file = vfs_lookup_path(ramfs_root(), path);
+    vfs_node_t* root = ramfs_root();
+    kprintf("[ELF] RAMFS root: %u\n", root);
 
-    if (!file || file->type != VFS_NODE_FILE || file->size == 0)
+    vfs_node_t* file = vfs_lookup_path(root, path);
+
+    if (!file) {
+        kprintf("[ELF] File not found: %s\n", path);
+        return -1;
+    }
+
+    kprintf("[ELF] File found, type=%u size=%u\n",
+            file->type, file->size);
+
+    if (file->type != VFS_NODE_FILE || file->size == 0)
         return -1;
 
     void* buffer = kmalloc(file->size);
-    if (!buffer)
+    if (!buffer) {
+        kprintf("[ELF] Buffer allocation failed\n");
         return -1;
+    }
 
     int bytes_read = vfs_read(file, 0, buffer, file->size);
+
+    kprintf("[ELF] Read: %d / %u\n", bytes_read, file->size);
 
     if (bytes_read < 0 || (unsigned int)bytes_read != file->size) {
         kfree(buffer);
         return -1;
     }
-
+    kprintf("[ELF] kprintf address: %u\n", symbol_find("kprintf"));
     int result = module_load_elf(name, version, buffer, file->size);
+
+    kprintf("[ELF] Loader result: %d\n", result);
 
     kfree(buffer);
     return result;
