@@ -1,6 +1,7 @@
 
 #include "kernel/loader/elf_module.h"
 #include "memory/heap.h"
+#include "kernel/core/symbols.h"
 
 #define ELF_SHN_ABS 0xFFF1
 
@@ -74,6 +75,8 @@ static const char* get_string(
 
 static unsigned int resolve_symbol(
     const elf32_symbol_t* symbol,
+    const char* strings,
+    unsigned int string_size,
     const elf_loaded_section_t* sections,
     unsigned int section_count,
     int* valid
@@ -84,6 +87,18 @@ static unsigned int resolve_symbol(
         return symbol->value;
 
     if (symbol->section_index == ELF_SHN_UNDEF) {
+        const char* name = get_string(strings, string_size, symbol->name);
+
+        if (!name) {
+            *valid = 0;
+            return 0;
+        }
+
+        unsigned int address = symbol_find(name);
+
+        if (address)
+            return address;
+
         if (ELF_ST_BIND(symbol->info) == ELF_STB_WEAK)
             return 0;
 
@@ -178,6 +193,8 @@ static int apply_relocations(
             int valid;
             unsigned int S = resolve_symbol(
                 &symbols[symbol_index],
+                (const char*)file + strtab.offset,
+                strtab.size,
                 sections,
                 header->shnum,
                 &valid
@@ -247,7 +264,12 @@ static void find_module_functions(
 
             int valid;
             unsigned int address = resolve_symbol(
-                &symbols[j], sections, header->shnum, &valid
+                &symbols[j],
+                strings,
+                strtab.size,
+                sections,
+                header->shnum,
+                &valid
             );
 
             if (!valid || symbols[j].section_index == ELF_SHN_UNDEF)

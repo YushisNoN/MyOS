@@ -1,4 +1,3 @@
-
 CC = gcc
 LD = ld
 ASM = nasm
@@ -27,8 +26,7 @@ CFLAGS = -m32 \
          -Iinclude/kernel/syscall \
          -Iinclude/kernel/fs \
          -Ikernel \
-         -MMD -MP \
-         -c
+         -MMD -MP
 
 LDFLAGS = -m elf_i386 \
           -T linker/linker.ld
@@ -42,7 +40,7 @@ ASM_OBJ = \
     $(BUILD_DIR)/kernel/process/context_switch_asm.o \
     $(BUILD_DIR)/kernel/process/process_start_asm.o \
     $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall_asm.o \
-    $(BUILD_DIR)/user/user_elf.o \
+    $(BUILD_DIR)/user/user_elf.o
 
 C_OBJ = \
     $(BUILD_DIR)/kernel/core/kernel.o \
@@ -66,6 +64,7 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/core/module.o \
     $(BUILD_DIR)/kernel/core/modules/demo.o \
     $(BUILD_DIR)/kernel/loader/elf_module.o \
+    $(BUILD_DIR)/kernel/core/symbols.o
 
 DEPFILES = $(C_OBJ:.o=.d)
 
@@ -74,16 +73,19 @@ STAGE2_BIN = $(BUILD_DIR)/stage2.bin
 KERNEL_ELF = $(BUILD_DIR)/kernel.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel.bin
 USER_ELF = $(BUILD_DIR)/user.elf
+
 USER_OBJ = \
     $(BUILD_DIR)/user/init.o \
     $(BUILD_DIR)/user/shell.o \
     $(BUILD_DIR)/user/commands.o
+
 KERNEL_SECTORS = $(BUILD_DIR)/kernel_sectors.inc
 DISK_IMG = $(BUILD_DIR)/disk.img
 
 USER_ELF_OBJ = $(BUILD_DIR)/user/user_elf.o
 
-.PHONY: all run clean user FORCE
+.PHONY: all run clean user FORCE test
+
 all: $(DISK_IMG)
 
 FORCE:
@@ -91,8 +93,6 @@ FORCE:
 $(KERNEL_SECTORS): FORCE $(KERNEL_BIN)
 	@sectors=$$(( ($$(stat -c%s $(KERNEL_BIN)) + 511) / 512 )); \
 	echo "KERNEL_SECTORS equ $$sectors" > $@
-
-
 
 # Stage 1
 
@@ -130,13 +130,11 @@ $(BUILD_DIR)/kernel/arch/x86/interrupts/syscall_asm.o: kernel/arch/x86/interrupt
 	mkdir -p $(@D)
 	$(ASM) -f elf32 $< -o $@
 
-
-
 # C sources
 
 $(BUILD_DIR)/kernel/%.o: kernel/%.c
 	mkdir -p $(@D)
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # Kernel ELF
 
@@ -191,7 +189,6 @@ $(USER_ELF): $(USER_OBJ) linker/user.ld
 
 user: $(USER_ELF)
 
-
 # Host filesystem tests
 
 HOST_CC = gcc
@@ -208,6 +205,5 @@ $(FS_TEST): tests/host/fs_test.c \
 	mkdir -p $(@D)
 	$(HOST_CC) $(HOST_CFLAGS) $^ -o $@
 
-.PHONY: test
 test: $(FS_TEST)
 	./$(FS_TEST)

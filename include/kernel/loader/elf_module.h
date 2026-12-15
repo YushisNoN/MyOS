@@ -5,6 +5,7 @@
 
 #include "elf32.h"
 #include "utils/structs.h"
+#include "kernel/core/symbols.h"
 
 typedef struct {
     unsigned char* address;
