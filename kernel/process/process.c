@@ -79,8 +79,6 @@ process_t *process_create(unsigned int entry_point) {
 
     }
 
-
-
     void* stack = paging_map_temporary(stack_physical);
     if(!stack) {
         pmm_free_page(stack_physical);

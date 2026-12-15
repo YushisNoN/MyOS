@@ -11,6 +11,7 @@
 #include "kernel/process/process.h"
 #include "kernel/process/scheduler.h"
 #include "kernel/gdt/tss.h"
+#include "kernel/core/module.h"
 
 extern unsigned char __bss_start[];
 extern unsigned char __bss_end[];
@@ -18,6 +19,9 @@ extern unsigned char _kernel_end[];
 
 extern unsigned char _binary_user_elf_start[];
 extern unsigned char _binary_user_elf_end[];
+
+
+extern kernel_module_t demo_module;
 
 int cursor_offset = 0;
 unsigned short* video_memory = (unsigned short*) 0xB8000;
@@ -50,6 +54,19 @@ void kernel_main(struct boot_info* info) {
     pit_init(100);
     kb_init();
 
+    module_register(&demo_module);
+
+    kprintf("\n=== MODULE TEST ===\n");
+    module_list();
+    kprintf("Loading: %d\n", module_load("demo"));
+    module_list();
+
+    kprintf("Unloading: %d\n", module_unload("demo"));
+    module_list();
+
+    kprintf("Reloading: %d\n", module_load("demo"));
+    module_list();
+
     scheduler_init();
     process_t* idle = process_create_idle();
     scheduler_set_idle(idle);
@@ -57,7 +74,7 @@ void kernel_main(struct boot_info* info) {
     process_t* user_process = process_create_user(_binary_user_elf_start,
         (unsigned int)(_binary_user_elf_end - _binary_user_elf_start));
     process_switch_to(user_process);
-
+    
     while(1) {
         __asm__("hlt");
     }

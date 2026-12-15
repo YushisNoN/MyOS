@@ -62,7 +62,10 @@ C_OBJ = \
     $(BUILD_DIR)/kernel/syscall/syscall.o \
     $(BUILD_DIR)/kernel/fs/vfs/vfs.o \
     $(BUILD_DIR)/kernel/fs/ramfs/ramfs.o \
-    $(BUILD_DIR)/kernel/loader/elf.o
+    $(BUILD_DIR)/kernel/loader/elf.o \
+    $(BUILD_DIR)/kernel/core/module.o \
+    $(BUILD_DIR)/kernel/core/modules/demo.o \
+    $(BUILD_DIR)/kernel/loader/elf_module.o \
 
 DEPFILES = $(C_OBJ:.o=.d)
 

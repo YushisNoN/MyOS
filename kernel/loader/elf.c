@@ -6,7 +6,7 @@ int elf_validate(const elf32_header_t* header) {
     if(header->magic != ELF_MAGIC) {
         return 0;
     }
-    if (header->class != ELF_CLASS_32) {
+    if (header->class_ != ELF_CLASS_32) {
         return 0;
     }
 
